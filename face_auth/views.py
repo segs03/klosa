@@ -75,7 +75,8 @@ def frame(request):
     try:
         if not s or f is None:
             raise ValidationError("Start a new face check.")
-        done = fa.add_frame(user, s["id"], s["nonce"], int(request.POST.get("step", "-1")), f.read(700 * 1024))
+        burst = [b.read(300 * 1024 + 1) for b in request.FILES.getlist("burst")[:9]]
+        done = fa.add_frame(user, s["id"], s["nonce"], int(request.POST.get("step", "-1")), f.read(700 * 1024), burst=burst)
     except (ValidationError, ValueError) as e:
         return JsonResponse({"error": e.messages[0] if isinstance(e, ValidationError) else "Bad request."}, status=400)
     except (PermissionDenied, FaceSession.DoesNotExist):

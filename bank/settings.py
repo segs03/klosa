@@ -136,6 +136,8 @@ FACE_PROVIDER = env("FACE_PROVIDER", "accounts.face.ManualReview")
 
 FACE_MODEL_DIR = env("FACE_MODEL_DIR", str(BASE_DIR / "models"))
 
+FACE_LIVENESS_MODE = env("FACE_LIVENESS_MODE", "log")     # "off", "log" or "enforce"
+
 FACE_ENFORCE = {p.strip() for p in env("FACE_ENFORCE").split(",") if p.strip()}
 
 # ============================================================
@@ -272,6 +274,10 @@ BVN_API_KEY = env("BVN_API_KEY")
 KYC_ADDRESS_REQUIRED = flag("KYC_ADDRESS_REQUIRED", True)
 
 KYC_EMAIL_REQUIRED = flag("KYC_EMAIL_REQUIRED", True)
+
+KYC_BVN_REQUIRED = flag("KYC_BVN_REQUIRED", False)
+
+KYC_MANUAL_ID_NEEDS_FACE = flag("KYC_MANUAL_ID_NEEDS_FACE", True)
 
 # ============================================================
 # 10. FILE UPLOADS AND PRIVATE STORAGE

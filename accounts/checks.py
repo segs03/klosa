@@ -37,5 +37,9 @@ def no_test_features_in_production(app_configs, **kwargs):
         
     if getattr(settings, "WELCOME_BONUS_ENABLED", False):
         errors.append(Warning("WELCOME_BONUS_ENABLED is on. Every bonus is money Klosa creates, so check the budget.", id="klosa.W001"))
-        
+     
+    root = str(getattr(settings, "PRIVATE_MEDIA_ROOT", ""))
+    if root.startswith("/tmp"):
+        errors.append(Warning("PRIVATE_MEDIA_ROOT is in /tmp. ID documents are deleted on every deploy.", id="klosa.W002"))
+    
     return errors

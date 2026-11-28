@@ -72,8 +72,6 @@ class SendRecipientTests(TestCase):
         self.assertFalse(Transaction.objects.exists())
 
     def test_counterparty_is_saved_on_the_transaction(self):
-        if not any(f.name == "counterparty_name" for f in Transaction._meta.get_fields()):
-            self.skipTest("counterparty fields are not on Transaction yet")
         User.objects.filter(pk=self.ub.pk).update(first_name="Bob", last_name="Smith")
         self.send(self.internal)
         tx = Transaction.objects.get(account=self.a, transaction_type="transfer")

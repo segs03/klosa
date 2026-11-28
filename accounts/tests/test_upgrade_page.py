@@ -13,7 +13,7 @@ from django.test import override_settings
 
 
 
-@override_settings(KYC_ADDRESS_REQUIRED=True, KYC_EMAIL_REQUIRED=False)
+@override_settings(KYC_ADDRESS_REQUIRED=True, KYC_EMAIL_REQUIRED=False, KYC_BVN_REQUIRED=True)
 class UpgradePageTests(TestCase):
     def setUp(self):
         self.user = make_user("ann")

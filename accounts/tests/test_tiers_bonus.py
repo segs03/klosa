@@ -19,6 +19,7 @@ def approved_address(user):
         document="address/x.jpg", status="approved")
 
 
+@override_settings(KYC_BVN_REQUIRED=True)
 class HasRequiredIdsTests(TestCase):
     def test_the_rule(self):
         self.assertFalse(has_required_ids(set()))
@@ -28,7 +29,7 @@ class HasRequiredIdsTests(TestCase):
             self.assertTrue(has_required_ids({"bvn", second}))
 
 
-@override_settings(KYC_ADDRESS_REQUIRED=True, KYC_EMAIL_REQUIRED=False)
+@override_settings(KYC_ADDRESS_REQUIRED=True, KYC_EMAIL_REQUIRED=False, KYC_BVN_REQUIRED=True)
 class TierTests(TestCase):
     def setUp(self):
         self.user = make_user()
@@ -105,7 +106,8 @@ class TierTests(TestCase):
         self.assertIsNone(refresh_tier(self.user))
 
 
-@override_settings(WELCOME_BONUS_ENABLED=True, WELCOME_BONUS_AMOUNT="1000", WELCOME_BONUS_BUDGET="5000")
+@override_settings(WELCOME_BONUS_ENABLED=True, WELCOME_BONUS_AMOUNT="1000", WELCOME_BONUS_BUDGET="5000",
+                   WELCOME_BONUS_NEEDS_FACE=False, KYC_BVN_REQUIRED=True)
 class BonusTests(TestCase):
     def setUp(self):
         self.user = make_user()
@@ -175,3 +177,12 @@ class BonusTests(TestCase):
         make_verified(self.user, "nin")
         Account.objects.filter(pk=self.acc.pk).update(closed_at=timezone.now())
         self.assertIsNone(grant_welcome_bonus(self.user))
+
+    @override_settings(WELCOME_BONUS_NEEDS_FACE=True)
+    def test_it_needs_the_face_check_when_that_rule_is_on(self):
+        make_verified(self.user, "bvn")
+        make_verified(self.user, "nin")
+        self.assertIsNone(grant_welcome_bonus(self.user))            # no face check yet
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())
+        with mock.patch("face_auth.service.face_is_unique", return_value=True):
+            self.assertIsNotNone(grant_welcome_bonus(self.user))

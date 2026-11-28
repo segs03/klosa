@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from accounts.storage import PrivateStorage
 from backoffice.models import SecurityEvent
-from . import engine, vault
+from . import engine, vault, liveness
 from .models import FaceDuplicate, FaceEnrollment, FaceFrame, FaceSession
 
 from accounts.kyc_services import verified_types
@@ -52,6 +52,26 @@ storage = PrivateStorage()
 def _thumb(img):
     return img.convert("L").resize((64, 64))
 
+
+def face_is_unique(user):
+    """False if this user has no stored face, or another account holds a matching face."""
+    mine = FaceEnrollment.objects.filter(user=user).first()
+    if mine is None:
+        return False
+    template = vault.unseal(mine.template_enc)
+    limit = float(getattr(settings, "FACE_DUPLICATE_THRESHOLD", 0.5))
+    for other in FaceEnrollment.objects.exclude(user=user).iterator():
+        if engine.similarity(template, vault.unseal(other.template_enc)) >= limit:
+            log.warning("Possible duplicate face: user %s matches user %s", user.pk, other.user_id)
+            return False
+    return True
+
+
+
+def face_matches_id(user, since):
+    """A staff-passed upgrade check exists since the ID was sent: a person compared the face with the ID photo."""
+    return FaceSession.objects.filter(user=user, purpose="upgrade", status="passed",
+                                      decided_at__gte=since).exists()
 
 
 def _h(text):
@@ -123,8 +143,16 @@ def start(user, purpose, bound_to=""):
     if purpose not in MODES:
         raise ValidationError("Unknown face check.")
     now = timezone.now()
-    if purpose == "upgrade" and not (verified_types(user) & {"nin", "bvn"}):
-        raise ValidationError("Verify your NIN or BVN first.")
+    #if purpose == "upgrade" and not (verified_types(user) & {"nin", "bvn"}):
+#        raise ValidationError("Verify your NIN or BVN first.")
+    
+    if purpose == "upgrade":
+        from accounts.models import KYCApplication
+        pending = KYCApplication.objects.filter(
+        user=user, status__in=("pending", "under_review", "additional_info")).exclude(identity_document="").exists()
+        if not (verified_types(user) or pending):
+            raise ValidationError("Submit or verify an ID first.")
+    
     with transaction.atomic():
         if FaceSession.objects.filter(user=user, created_at__gte=now - timedelta(days=1)).count() >= DAILY_LIMIT:
             raise ValidationError("Too many face checks today. Try again tomorrow.")
@@ -136,7 +164,7 @@ def start(user, purpose, bound_to=""):
     return s, nonce
 
 
-def add_frame(user, session_pk, nonce, step, data):
+def add_frame(user, session_pk, nonce, step, data, burst=None):
     """Returns True when the last frame was accepted and the session has been decided."""
     if Image is None:
         raise ValidationError("Face checks are not available on this server.")
@@ -178,11 +206,13 @@ def add_frame(user, session_pk, nonce, step, data):
             if ImageStat.Stat(ImageChops.difference(prev, thumb)).mean[0] < MIN_DIFF:
                 raise ValidationError("The photos look the same. Follow the prompt each time.")
         name = storage.save(f"face/{s.pk}-{step}-{secrets.token_hex(6)}.jpg", ContentFile(data))
+        extra = liveness.save_burst(storage, name, burst)
         try:
             with transaction.atomic():
-                FaceFrame.objects.create(session=s, step=step, path=name, sha256=sha)
+                FaceFrame.objects.create(session=s, step=step, path=name, sha256=sha, burst=extra)
         except IntegrityError:
             storage.delete(name)
+            liveness.delete_burst(storage, extra)
             raise ValidationError("This photo was already used. Take a new one.")
     done = step + 1 == STEPS
     if done:
@@ -219,7 +249,11 @@ def finish(pk):
         return close("failed", "auto", 0.0, TEXT[code] + " Try again in good light, alone.")
     if low < FRAMES_MATCH:
         return close("failed", "auto", round(low, 3), "The photos did not look like one person. Try again.")
-
+ 
+    problem = liveness.check(s, storage, engine)
+    if problem:
+        return close("failed", "auto", round(low, 3), problem)   
+    
     if mode == "enroll":
         if enrolled:
             return close("failed", "auto", reason="A face is already enrolled on this account.")

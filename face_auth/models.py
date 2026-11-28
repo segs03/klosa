@@ -52,6 +52,7 @@ class FaceFrame(models.Model):
     step = models.PositiveSmallIntegerField()
     path = models.CharField(max_length=255, blank=True)
     sha256 = models.CharField(max_length=64, unique=True)
+    burst = models.JSONField(default=list, blank=True)
     taken_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

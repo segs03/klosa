@@ -94,3 +94,48 @@ def analyse(blobs, prompts):
         feats.append(_unit(np, m["rec"].feature(m["rec"].alignCrop(img, faces[0]))))
     low = min((float(np.dot(a, b)) for i, a in enumerate(feats) for b in feats[i + 1:]), default=1.0)
     return _unit(np, np.mean(feats, axis=0)).tobytes(), low, "ok"
+
+
+
+def _decode(data):
+    import cv2
+    import numpy as np
+    return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+
+
+def _one_face(m, img):
+    h, w = img.shape[:2]
+    m["det"].setInputSize((w, h))
+    _, faces = m["det"].detect(img)
+    return faces[0] if faces is not None and len(faces) == 1 else None
+
+
+def poses(blobs):
+    """One entry per photo, in order: the face's pose and quality, or None when there is not exactly one face.
+    Used by the liveness check. Adds 'face' (face width as a share of the photo) and 'sharp' (blur score)."""
+    import cv2
+    m = _load()
+    out = []
+    for data in blobs:
+        img = _decode(data)
+        face = None if img is None else _one_face(m, img)
+        pose = None if face is None else _pose(img)
+        if pose is None:
+            out.append(None)
+            continue
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        pose["face"] = float(face[2]) / img.shape[1]
+        pose["sharp"] = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        out.append(pose)
+    return out
+
+
+def embed(data):
+    """The face template (bytes) of one photo, or None when there is not exactly one face. For the self-check command."""
+    import numpy as np
+    m = _load()
+    img = _decode(data)
+    face = None if img is None else _one_face(m, img)
+    if face is None:
+        return None
+    return _unit(np, m["rec"].feature(m["rec"].alignCrop(img, face))).tobytes()

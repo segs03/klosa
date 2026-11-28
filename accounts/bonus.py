@@ -48,12 +48,19 @@ def send_credit_offer(user, account, key="credit_offer_ready"):
                        reverse("accounts:credit_request") if eligible else reverse("accounts:credit"),
                        key=key if eligible else "credit_offer")
 
+def _face_ok(user):
+    if not Account.objects.filter(user=user, face_verified_at__isnull=False).exists():
+        return False
+    from face_auth.service import face_is_unique
+    return face_is_unique(user)
 
 def grant_welcome_bonus(user):
     """Pays once, only when the BVN and one more ID (NIN, passport or driver's licence) are both
     verified, and only while the budget lasts. Call it inside the transaction that verified the ID."""
     amount = bonus_amount()
     if amount is None or amount <= 0 or not has_required_ids(verified_types(user)):
+        return None
+    if getattr(settings, "WELCOME_BONUS_NEEDS_FACE", True) and not _face_ok(user):
         return None
     budget = Decimal(str(getattr(settings, "WELCOME_BONUS_BUDGET", "0")))
     try:

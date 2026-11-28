@@ -178,6 +178,13 @@ def review_application(application_id, reviewer, decision, reason):
         raise PermissionDenied("You cannot review your own ID request.")
     if KYCReview.objects.filter(application=app, reviewer=reviewer).exists():
         raise ValidationError("You have already reviewed this request.")
+        
+    if (decision == "approved" and app.document_type != "bvn"
+            and getattr(settings, "KYC_MANUAL_ID_NEEDS_FACE", True)):
+        from face_auth.service import face_matches_id
+        if not face_matches_id(app.user, since=app.submitted_at):
+            raise ValidationError("The face check must be passed first, so the ID photo "
+                                  "can be compared with the customer's face.")
 
     KYCReview.objects.create(application=app, reviewer=reviewer, decision=decision, reason=reason)
     if decision == "approved":

@@ -46,7 +46,8 @@ class StartTests(TestCase):
     def test_daily_limit_is_per_user(self):
         for _ in range(fa.DAILY_LIMIT):
             fa.start(self.u, "login")
-        fa.start(make_user("other"), "login")                        # must not raise
+        other, _ = fa.start(make_user("other"), "login")
+        self.assertEqual(other.status, "capturing")           # the other user is not blocked
 
     def test_upgrade_requires_verified_id(self):
         with mock.patch.object(fa, "verified_types", return_value=set()):

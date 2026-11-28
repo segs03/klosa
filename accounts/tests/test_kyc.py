@@ -22,7 +22,7 @@ _n = iter(range(1, 10**6))
 def upload(name="id.jpg", data=JPG):
     return SimpleUploadedFile(name, data, content_type="image/jpeg")
 
-
+@override_settings(KYC_MANUAL_ID_NEEDS_FACE=False)
 class Base(TestCase):
     def setUp(self):
         cache.clear()

@@ -45,14 +45,17 @@ class ApplyTests(AssetCase):
         self.apply()
         other = make_user("bola")
         make_account(other)
-        self.apply(user=other, kind="equipment")                    # must not raise
+        self.apply(user=other, kind="equipment")
+        self.assertEqual(AssetApplication.objects.count(), 2)
 
     def test_a_rejected_asset_can_be_pledged_again(self):
         app = self.apply()
         AssetApplication.objects.filter(pk=app.pk).update(status="rejected")
         other = make_user("bola")
         make_account(other)
-        self.apply(user=other)
+        second = self.apply(user=other)
+        self.assertNotEqual(second.pk, app.pk)
+        self.assertEqual(AssetApplication.objects.count(), 2)
 
     def test_you_cannot_ask_for_more_than_you_declared_or_the_cap(self):
         with self.assertRaises(ValidationError):
@@ -167,11 +170,8 @@ class DecideTests(AssetCase):
 
     def test_four_eyes(self):
         app = self.assessed()
-        both = make_user("both", ["assess_assetapplication", "approve_assetapplication"], staff=True)
-        app2 = self.assess(self.apply(user=make_user("bola"), asset_ref="X-1"), staff=both) if False else None
         with self.assertRaises(PermissionDenied):
             svc.decide_application(app.pk, self.assessor, "approved", "ok")        # the valuer
-        self.assertIsNone(app2)
         for who in (self.cust, self.teller, make_user("plain", staff=True)):
             with self.assertRaises(PermissionDenied):
                 svc.decide_application(app.pk, who, "approved", "ok")
