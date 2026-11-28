@@ -175,7 +175,13 @@ def staff_document(request, pk):
         raise Http404
     log.info("KYC document %s opened by user %s", app.pk, request.user.pk)
     ext = os.path.splitext(app.identity_document.name)[1].lower()
-    resp = FileResponse(app.identity_document.open("rb"), as_attachment=True, filename=f"kyc-{app.pk}{ext}")
+    try:
+        fh = app.identity_document.open("rb")
+    except OSError:
+        messages.error(request, "The file for this ID is no longer on the server. "
+                                "Choose 'Need more info' and ask the customer to upload it again.")
+        return redirect("accounts:kyc_review", pk=app.pk)
+    resp = FileResponse(fh, as_attachment=True, filename=f"kyc-{app.pk}{ext}")
     resp["X-Content-Type-Options"] = "nosniff"
     resp["Cache-Control"] = "no-store"
     return resp

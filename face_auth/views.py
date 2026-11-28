@@ -138,8 +138,12 @@ def image(request, pk, step):
     frame = get_object_or_404(FaceFrame, session_id=pk, step=step)
     if not frame.path:
         raise Http404
+    try:
+        fh = fa.storage.open(frame.path, "rb")
+    except OSError:                                   # the file was lost, for example after a deploy on temporary storage
+        raise Http404
     audit_log(request.user, "face_image_opened", f"face:{pk}", f"step {step}")
-    resp = FileResponse(fa.storage.open(frame.path, "rb"), content_type="image/jpeg")
+    resp = FileResponse(fh, content_type="image/jpeg")
     resp["Cache-Control"] = "no-store"
     resp["X-Content-Type-Options"] = "nosniff"
     return resp
