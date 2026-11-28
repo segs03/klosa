@@ -15,6 +15,12 @@ class KYCForm(forms.Form):
     date_of_birth = forms.DateField(label="Date of birth")
     document = forms.FileField(label="Photo or scan of the ID")
     consent = forms.BooleanField(label="I agree that Klosa may check my ID and keep it as the law requires.")
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .tiers import bvn_required
+        if not bvn_required():
+            self.fields["doc_type"].choices = [c for c in self.fields["doc_type"].choices if c[0] != "bvn"]
 
     def clean_document(self):
         f = self.cleaned_data["document"]
@@ -33,6 +39,7 @@ class BVNForm(forms.Form):
     """BVN has no card or paper, so it needs only the number and consent."""
     id_number = forms.CharField(label="BVN", max_length=30)
     consent = forms.BooleanField(label="I agree that Klosa may check my BVN with the bank verification service.")
+    
 
     def clean_id_number(self):
         return clean_id_number("bvn", self.cleaned_data["id_number"])

@@ -20,6 +20,10 @@ from .services import notify_user
 from funding.models import ContributionIntent
 
 
+
+
+
+
 User = get_user_model()
 
 
@@ -194,14 +198,18 @@ def _welcome(u, old, new, created):
         notify_user(u, "Welcome to Klosa", "Your phone is verified. Set your PIN and add fingerprint login.", "success", reverse("accounts:onboarding"))
 
 
-def _face(c, old, new, created):
-    link = reverse("face_auth:begin", args=["upgrade"])
+
+
+def _face(s, old, new, created):
+    link = reverse("face_auth:status")
     if new == "review":
-        notify_user(c.user, "Face check received", "We are comparing your photos with your ID.", "info", link)
+        notify_user(s.user, "Face check received", "We are comparing your photos with your ID.", "info", link)
     elif new == "passed":
-        notify_user(c.user, "Face verified", "Your face check passed.", "success", link)
+        notify_user(s.user, "Face check passed", "Open verification to see your next step.", "success", link)
     elif new == "failed":
-        notify_user(c.user, "Face check not accepted", c.reason or "Open the page for details.", "warning", link)
+        notify_user(s.user, "Face check not accepted", s.reason or "Open the page for details.", "warning", link)
+
+
 
 
 def _tier(acc, old, new, created):
@@ -220,6 +228,7 @@ def _intent(i, old, new, created):
 def _settle(s, old, new, created):
     if new == "approved":
         notify_user(s.credit_account.account.user, "Credit cleared", f"{naira(s.amount)} of your credit was cleared. Your available credit is restored.", "success", reverse("accounts:credit"))
+
 
 
 

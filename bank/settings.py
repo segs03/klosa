@@ -132,8 +132,6 @@ FACE_DUPLICATE_THRESHOLD = 0.45
 
 FACE_CONSENT_VERSION = 1
 
-FACE_PROVIDER = env("FACE_PROVIDER", "accounts.face.ManualReview")
-
 FACE_MODEL_DIR = env("FACE_MODEL_DIR", str(BASE_DIR / "models"))
 
 FACE_LIVENESS_MODE = env("FACE_LIVENESS_MODE", "log")     # "off", "log" or "enforce"

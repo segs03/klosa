@@ -49,7 +49,8 @@ class PhoneSignupTests(TestCase):
     def test_verify_creates_account_and_logs_in(self, sms):
         self.client.post(self.url, self.data)
         r = self.verify(sms)
-        self.assertRedirects(r, reverse("accounts:onboarding"), fetch_redirect_response=False)
+        self.assertRedirects(r, reverse("accounts:verify_hub"), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("accounts:verify_hub")).status_code, 200)
         u = User.objects.get(phone_number="+2348012345678")
         self.assertTrue(u.phone_verified)
         self.assertFalse(u.is_staff)

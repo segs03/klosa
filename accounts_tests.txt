@@ -1,0 +1,150 @@
+  File "/data/data/com.termux/files/usr/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/data/data/com.termux/files/usr/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/data/data/com.termux/files/usr/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+RuntimeError: provider down
+....F...............................2026-11-28 22:49:10,133 INFO kyc.audit KYC 75: approved by user 254
+.2026-11-28 22:49:10,228 INFO kyc.audit KYC 76: approved by user 256
+..2026-11-28 22:49:10,520 INFO kyc.audit KYC 78: approved by user 260
+.2026-11-28 22:49:10,844 INFO kyc.audit KYC 80: approved by user 264
+..2026-11-28 22:49:11,076 INFO kyc.audit KYC 82: additional_info by user 269
+2026-11-28 22:49:11,186 INFO kyc.audit KYC 83: rejected by user 271
+.2026-11-28 22:49:11,380 INFO kyc.audit KYC 84: approved by user 273
+.2026-11-28 22:49:11,562 INFO kyc.audit KYC 86: approved by user 276
+2026-11-28 22:49:11,705 INFO kyc.audit KYC 86: approved by user 277
+...2026-11-28 22:49:12,055 INFO kyc.audit KYC 89: approved by user 282
+.......2026-11-28 22:49:13,082 INFO kyc.audit KYC 97: approved by user 291
+...2026-11-28 22:49:13,528 WARNING django.request Forbidden (Permission denied): /accounts/verify/staff/
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/contrib/auth/decorators.py", line 60, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 164, in staff_list
+    _staff(request.user)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 30, in _staff
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+2026-11-28 22:49:13,555 WARNING django.request Forbidden (Permission denied): /accounts/verify/staff/98/
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/contrib/auth/decorators.py", line 60, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 132, in staff_review
+    _staff(request.user)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 30, in _staff
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+2026-11-28 22:49:13,577 WARNING django.request Forbidden (Permission denied): /accounts/verify/staff/98/document/
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/contrib/auth/decorators.py", line 60, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 172, in staff_document
+    _staff(request.user)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 30, in _staff
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+2026-11-28 22:49:13,800 INFO kyc.audit KYC document 98 opened by user 295
+2026-11-28 22:49:13,883 WARNING django.request Forbidden (Permission denied): /accounts/verify/staff/98/document/
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/contrib/auth/decorators.py", line 60, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 172, in staff_document
+    _staff(request.user)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/storage/emulated/0/bank/accounts/kyc_views.py", line 30, in _staff
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+.2026-11-28 22:49:14,058 INFO kyc.audit KYC 99: additional_info by user 298
+.........................2026-11-28 22:49:17,217 INFO kyc.audit KYC 134: approved by user 356
+2026-11-28 22:49:17,345 INFO kyc.audit KYC 135: approved by user 356
+2026-11-28 22:49:17,487 INFO kyc.audit KYC 136: approved by user 356
+.2026-11-28 22:49:17,591 INFO kyc.audit KYC 137: rejected by user 361
+....2026-11-28 22:49:18,025 INFO kyc.audit KYC 140: approved by user 370
+............................2026-11-28 22:49:19,768 WARNING django.request Not Found: /bills/
+2026-11-28 22:49:19,784 WARNING django.request Not Found: /cash/deposit/
+2026-11-28 22:49:19,797 WARNING django.request Not Found: /cards/add/
+2026-11-28 22:49:19,810 WARNING django.request Not Found: /accounts/credit/
+2026-11-28 22:49:19,823 WARNING django.request Not Found: /accounts/credit/request/
+2026-11-28 22:49:19,828 WARNING django.request Not Found: /cash/webhook/
+........2026-11-28 22:49:21,230 WARNING django.request Forbidden (Permission denied): /accounts/2fa/
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/core/handlers/base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/data/data/com.termux/files/usr/lib/python3.13/site-packages/django/contrib/auth/decorators.py", line 60, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/storage/emulated/0/bank/accounts/twofactor.py", line 16, in twofa
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+.....................F.........2026-11-28 22:49:25,425 WARNING django.request Method Not Allowed (GET): /accounts/upgrade/check/
+..........2026-11-28 22:49:26,799 WARNING accounts.bonus Welcome bonus budget is used up. User 464 was not paid.
+..............2026-11-28 22:49:27,770 WARNING django.request Method Not Allowed (GET): /accounts/upgrade/check/
+........................2026-11-28 22:49:30,610 WARNING kyc.bvn BVN provider response not understood
+2026-11-28 22:49:30,613 WARNING kyc.bvn BVN provider response not understood
+2026-11-28 22:49:30,617 WARNING kyc.bvn BVN provider response not understood
+.2026-11-28 22:49:30,621 WARNING kyc.bvn BVN provider unreachable
+2026-11-28 22:49:30,624 WARNING kyc.bvn BVN provider unreachable
+2026-11-28 22:49:30,626 WARNING kyc.bvn BVN provider unreachable
+.2026-11-28 22:49:30,627 WARNING kyc.bvn BVN provider returned status 500
+.........................................
+======================================================================
+FAIL: test_the_code_is_shown_in_test_mode_and_works (accounts.tests.test_extra.SignupCodeTests.test_the_code_is_shown_in_test_mode_and_works)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/storage/emulated/0/bank/accounts/tests/test_extra.py", line 19, in test_the_code_is_shown_in_test_mode_and_works
+    self.assertRedirects(r, reverse("accounts:onboarding"), fetch_redirect_response=False)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '/accounts/verification/' != '/accounts/welcome/'
+- /accounts/verification/
++ /accounts/welcome/
+ : Response redirected to '/accounts/verification/', expected '/accounts/welcome/': Expected '/accounts/verification/' to equal '/accounts/welcome/'.
+
+======================================================================
+FAIL: test_verify_creates_account_and_logs_in (accounts.tests.test_signup.PhoneSignupTests.test_verify_creates_account_and_logs_in)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/usr/lib/python3.13/unittest/mock.py", line 1432, in patched
+    return func(*newargs, **newkeywargs)
+  File "/storage/emulated/0/bank/accounts/tests/test_signup.py", line 52, in test_verify_creates_account_and_logs_in
+    self.assertRedirects(r, reverse("accounts:onboarding"), fetch_redirect_response=False)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '/accounts/verification/' != '/accounts/welcome/'
+- /accounts/verification/
++ /accounts/welcome/
+ : Response redirected to '/accounts/verification/', expected '/accounts/welcome/': Expected '/accounts/verification/' to equal '/accounts/welcome/'.
+
+----------------------------------------------------------------------
+Ran 376 tests in 45.480s
+
+FAILED (failures=2)
+Destroying test database for alias 'default'...
+Found 376 test(s).
+System check identified no issues (0 silenced).
+accounts holding ₦200,000.00 in total
+All balances match their transactions.
+credit offers sent: 1
+credit offers sent: 0
+[SMS to +2348012345678] Klosa: your verification code is 153124. It expires in 15 minutes. Do not share it with anyone.
+[SMS to +2348012345678] Klosa: your verification code is 073582. It expires in 15 minutes. Do not share it with anyone.

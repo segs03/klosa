@@ -8,11 +8,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.models import KYCApplication
+from accounts.models import Account, KYCApplication
+from .models import FaceConsent, FaceEnrollment, FaceFrame, FaceSession
 from accounts.utils import hit
 from backoffice.audit import log as audit_log
 from . import service as fa
-from .models import FaceConsent, FaceFrame, FaceSession
 from django.conf import settings
 
 
@@ -37,6 +37,11 @@ def begin(request, purpose=None):
     purpose = pending["purpose"] if pending else (purpose or "upgrade")
     if purpose not in ("signup", "upgrade") and not pending:
         raise PermissionDenied
+    if request.method == "GET" and not pending and not request.GET.get("again"):
+        done = FaceSession.objects.filter(user=user, purpose=purpose).exclude(
+            status__in=("capturing", "expired", "failed")).exists()
+        if done or (purpose == "signup" and FaceEnrollment.objects.filter(user=user).exists()):
+            return redirect("face_auth:status")           # no second consent screen for a check you already did
     if request.method == "POST":
         if not request.POST.get("consent"):
             messages.error(request, "Please agree so we can check your face.")
@@ -147,3 +152,17 @@ def image(request, pk, step):
     resp["Cache-Control"] = "no-store"
     resp["X-Content-Type-Options"] = "nosniff"
     return resp
+    
+   
+@login_required
+def status(request):
+    mine = FaceSession.objects.filter(user=request.user)
+    last = mine.exclude(status__in=("capturing", "expired")).first()
+    return render(request, "face_auth/status.html", {
+        "last": last, "state": last.status if last else "none",
+        "capturing": mine.filter(status="capturing", expires_at__gt=timezone.now()).exists()})   
+     
+      
+       
+         
+    

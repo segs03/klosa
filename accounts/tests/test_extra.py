@@ -16,7 +16,8 @@ class SignupCodeTests(TestCase):
         code = self.client.get(reverse("accounts:verify_phone")).context["dev_code"]
         self.assertRegex(code, r"^\d{6}$")
         r = self.client.post(reverse("accounts:verify_phone"), {"code": code})
-        self.assertRedirects(r, reverse("accounts:onboarding"), fetch_redirect_response=False)
+        self.assertRedirects(r, reverse("accounts:verify_hub"), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("accounts:verify_hub")).status_code, 200)
 
     @override_settings(DEBUG=False)
     def test_the_code_is_never_shown_when_debug_is_off(self):

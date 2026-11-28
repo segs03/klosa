@@ -10,10 +10,8 @@ from beneficiary.models import Beneficiary
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 
-from django.db.models import Sum, Q
 
 from django.utils import timezone
-from django.db.models.functions import Coalesce
 
 from django.contrib import messages
 from django.views.decorators.http import require_POST
@@ -25,7 +23,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from .credit_services import (
     assess_credit_application,
     decide_credit_application,
-    approve_credit, repay_credit,submit_credit_application,
+    repay_credit,submit_credit_application,
     credit_summary,
     eligibility_problem,
 )

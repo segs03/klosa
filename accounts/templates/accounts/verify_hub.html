@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Verification - Klosa Bank{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<style>
+  .vh-top{display:flex;align-items:center;gap:18px;padding:18px;border-radius:24px;background:linear-gradient(150deg,#0F3A82,#061B3D);border:1px solid rgba(0,229,255,.25);box-shadow:0 14px 34px rgba(0,0,0,.3)}
+  .vh-ring{flex:none;width:86px;height:86px;transform:rotate(-90deg)}
+  .vh-ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+  .vh-ring .bg{stroke:rgba(255,255,255,.12)}
+  .vh-ring .fg{stroke:#00E5FF;stroke-dasharray:213.6;stroke-dashoffset:213.6;animation:vhRing 1.2s .3s cubic-bezier(.3,.9,.3,1) forwards}
+  .vh-pct{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:20px}
+  .vh-top small{display:block;color:#9FB6E0;font-size:13px}.vh-top b{display:block;font-size:19px;margin:2px 0}
+  .vh-next{margin:14px 0;padding:16px;border-radius:20px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.35);animation:blUp .5s .25s both}
+  .vh-next b{display:block;font-size:17px}.vh-next small{color:#C8F7FF}
+  .vh-steps{list-style:none;margin:8px 0 0;padding:0}
+  .vh-step{position:relative;display:flex;gap:14px;align-items:flex-start;padding:0 0 18px;animation:blUp .5s calc(var(--d,0)*80ms + 300ms) cubic-bezier(.2,.8,.2,1) both}
+  .vh-step::before{content:"";position:absolute;left:19px;top:40px;bottom:0;width:2px;background:rgba(255,255,255,.12)}
+  .vh-step:last-child::before{display:none}.vh-step.done::before{background:#35E0A1}
+  .vh-dot{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2)}
+  .vh-step.done .vh-dot{background:#35E0A1;border-color:#35E0A1;color:#061B3D}
+  .vh-step.review .vh-dot{background:rgba(255,209,102,.18);border-color:#FFD166;color:#FFD166}
+  .vh-step.retry .vh-dot{border-color:#FF8A8A;color:#FF8A8A}
+  .vh-dot svg{width:20px;height:20px;fill:none;stroke:#061B3D;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:blTick .5s .9s ease forwards}
+  .vh-body{flex:1;min-width:0}.vh-body b{display:block;font-size:16px}.vh-body small{display:block;color:#9FB6E0;font-size:13px;margin-top:2px}
+  .vh-body em{display:block;font-style:normal;color:#FFB3B3;font-size:13px;margin-top:4px}
+  .vh-step.locked{opacity:.5}
+  .vh-go{display:inline-block;margin-top:8px;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;color:#061B3D;background:#00E5FF}
+  .vh-chip{flex:none;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:#9FB6E0}
+  .vh-step.done .vh-chip{background:rgba(53,224,161,.16);color:#35E0A1}.vh-step.review .vh-chip{background:rgba(255,209,102,.16);color:#FFD166}
+  @keyframes vhRing{to{stroke-dashoffset:{{ ring }}}}
+  @media (prefers-reduced-motion:reduce){.vh-ring .fg{animation:none;stroke-dashoffset:{{ ring }}}}
+</style>
+<section class="bl">
+  <header class="bl-head" data-r style="--d:0">
+    <a class="bl-back" href="{% url 'accounts:home' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div><h1>Verification</h1><p>Tier {{ acc.tier }} account</p></div>
+  </header>
+  <div class="vh-top" data-r style="--d:1">
+    <div style="position:relative">
+      <svg class="vh-ring" viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle class="fg" cx="40" cy="40" r="34"/></svg>
+      <span class="vh-pct">{{ pct }}%</span>
+    </div>
+    <div><small>Your progress</small><b>{{ done }} of {{ total }} steps done</b>
+      {% if bonus %}<small>Finish them all to get a ₦{{ bonus|floatformat:0 }} welcome gift.</small>{% endif %}</div>
+  </div>
+
+  {% if again %}<div class="vh-next"><b>Repeat your face check</b><small>You sent a new ID. A quick check lets staff compare it with your face.</small>
+    <a class="vh-go" href="{{ again }}">Do it now</a></div>
+  {% elif next %}<div class="vh-next"><b>Next: {{ next.title }}</b><small>{{ next.desc }}</small>
+    <a class="vh-go" href="{{ next.url }}">{{ next.cta }}</a></div>
+  {% elif done == total %}<div class="vh-next"><b>Everything is done</b><small>Check your tier to unlock the highest limits.</small>
+    <form method="post" action="{% url 'accounts:recheck' %}">{% csrf_token %}<button class="vh-go" style="border:0" type="submit">Check my tier</button></form></div>{% endif %}
+
+  <ol class="vh-steps">
+  {% for s in steps %}
+    <li class="vh-step {{ s.state }}{% if s.locked %} locked{% endif %}" style="--d:{{ forloop.counter }}">
+      <span class="vh-dot">{% if s.state == 'done' %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div class="vh-body"><b>{{ s.title }}</b><small>{{ s.desc }}</small>{% if s.note %}<em>{{ s.note }}</em>{% endif %}
+        {% if s.url and not s.locked and s.state != 'done' and s.state != 'review' and s.cta %}<a class="vh-go" href="{{ s.url }}">{{ s.cta }}</a>{% endif %}</div>
+      <span class="vh-chip">{{ s.label }}</span>
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}

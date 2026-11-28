@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Face check - Klosa Bank{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<section class="bl">
+  <header class="bl-head" data-r style="--d:0">
+    <a class="bl-back" href="{% url 'accounts:verify_hub' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div><h1>Face check</h1><p>Your result</p></div>
+  </header>
+  <div class="bl-hero" data-r style="--d:1">
+    {% if state == "passed" %}
+      <div class="bl-badge completed"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+      <h1 style="margin:0">Face check passed</h1><p style="color:#9FB6E0">Your next step is waiting on the verification page.</p>
+    {% elif state == "review" %}
+      <div class="bl-badge processing"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg></div>
+      <h1 style="margin:0">We are checking it</h1><p style="color:#9FB6E0">A team member compares your photos with your ID. We will tell you here.</p>
+    {% elif state == "failed" %}
+      <div class="bl-badge reversed"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+      <h1 style="margin:0">Not accepted</h1><p style="color:#FFB3B3">{{ last.reason|default:"Please try again in good light." }}</p>
+    {% else %}
+      <h1 style="margin:0">No face check yet</h1>
+    {% endif %}
+  </div>
+  {% if capturing %}<a class="bl-btn" href="{% url 'face_auth:capture' %}">Continue your check</a>{% endif %}
+  {% if state == "passed" or state == "review" %}<a class="bl-btn" href="{% url 'accounts:verify_hub' %}">Continue verification</a>
+    <a class="bl-link" style="display:block;text-align:center" href="{% url 'face_auth:begin' %}?again=1">Repeat the face check</a>
+  {% elif state == "failed" %}<a class="bl-btn" href="{% url 'face_auth:begin' %}?again=1">Try again</a>
+  {% else %}<a class="bl-btn" href="{% url 'face_auth:begin' %}">Start face check</a>{% endif %}
+</section>
+{% endblock %}

@@ -57,7 +57,7 @@ def verify_phone_view(request):
                     create_customer_account(user)
                 request.session.pop("pending_phone", None)
                 login(request, user, backend=BACKEND)
-                return redirect("accounts:onboarding")
+                return redirect("accounts:verify_hub")
             form.add_error("code", "That code is wrong or expired.")
     return _page(request, "Enter the code we sent you", form, "Verify", **extra)
 
@@ -111,29 +111,6 @@ def signup_view(request):
                 pass
             return redirect("accounts:verify_phone")
     return _page(request, "Create your account", form, "Continue")
-
-
-#def verify_phone_view(request):
-#    phone = request.session.get("pending_phone")
-#    if not phone:
-#        return redirect("accounts:signup")
-#    form = CodeForm(request.POST or None)
-#    if request.method == "POST":
-#        if throttled(request, "verify", 15):
-#            return _page(request, "Enter your code", form, "Verify", 429, "Too many attempts.")
-#        if form.is_valid():
-#            user = User.objects.filter(phone_number=phone, phone_verified=False).first()
-#            if user and check_code(user, "signup", form.cleaned_data["code"]):
-#                with transaction.atomic():
-#                    user.is_active = True
-#                    user.phone_verified = True
-#                    user.save()
-#                    create_customer_account(user)
-#                request.session.pop("pending_phone", None)
-#                login(request, user, backend=BACKEND)
-#                return redirect("accounts:onboarding")
-#            form.add_error("code", "That code is wrong or expired.")
-#    return _page(request, "Enter the code we sent you", form, "Verify")
 
 
 @login_required

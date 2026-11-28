@@ -16,6 +16,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         s, rows = settings, []
+        
+        
 
         def check(name, ok, level="FAIL", hint=""):
             rows.append((name, bool(ok), level, hint))
@@ -63,3 +65,10 @@ class Command(BaseCommand):
         if failed:
             raise CommandError(f"{len(failed)} blocking problem(s). Do not go live.")
         self.stdout.write("All blocking checks passed.")
+        
+        face_on = bool(getattr(s, "FACE_ENFORCE", None))
+        if face_on:
+            from face_auth import engine
+            check("Face engine and models are installed (face checks are enforced)", engine.available())
+            check("FACE_AUTH_KEY is set", getattr(s, "FACE_AUTH_KEY", ""))
+            check("Face liveness is enforced", getattr(s, "FACE_LIVENESS_MODE", "off") == "enforce", "WARN")
