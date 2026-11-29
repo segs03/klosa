@@ -130,19 +130,7 @@ def use_backup_code(user, raw):
     return True
 
 
-# ------------------------------------------------------ one ID, one account
-#def register_identity(user, id_type, id_number):
-#    """Call ONLY after your identity provider confirmed this ID belongs to this person."""
-#    if IdentityLock.objects.filter(user=user).exists():
-#        raise ValidationError("An ID is already registered for this account.")
-#    key = getattr(settings, "IDENTITY_HASH_KEY", "") or None
-#    h = digest(id_type.upper(), id_number.strip(), key=key)
-#    try:
-#        with transaction.atomic():
-#            IdentityLock.objects.create(user=user, id_hash=h, id_type=id_type.upper())
-#    except IntegrityError:
-#        raise ValidationError("This ID is already linked to another account.")
-        
+
         
 class CloseBlocked(Exception):
     pass
@@ -181,7 +169,8 @@ def cancel_with_provider(card):
 
 def close_customer_account(user, account):
     from cards.models import BankCard      # imported here to avoid a circular import
-
+    from .models import VerifiedDocument, VerifiedIdentity
+    
     with transaction.atomic():
         acc = Account.objects.select_for_update().get(pk=account.pk)    # lock, then re-check
         blockers = closure_blockers(acc)
@@ -207,6 +196,17 @@ def close_customer_account(user, account):
         
         MoneyRequest.objects.filter(Q(requester=user) | Q(recipient=user), status="pending").update(status="cancelled")
         
+            # Let the same person register again: free their verified IDs. The KYC applications stay on record,
+    # and the welcome gift guard in bonus.py uses them to stop a second gift.
+        VerifiedDocument.objects.filter(user=user).delete()
+        VerifiedIdentity.objects.filter(user=user).delete()
+        
+        # Let the same person register again: free their verified IDs. The KYC applications stay on record,
+        # and the welcome gift guard in bonus.py uses them to stop a second gift.
+        from .models import VerifiedDocument, VerifiedIdentity
+        VerifiedDocument.objects.filter(user=user).delete()
+        VerifiedIdentity.objects.filter(user=user).delete()
+
         acc.closed_at = timezone.now()
         acc.save(update_fields=["closed_at"])
 

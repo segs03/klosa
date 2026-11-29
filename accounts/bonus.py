@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from transactions.models import Transaction
 from .credit_services import _get_credit_policy, eligibility_problem
-from .models import Account, WelcomeBonus
+from .models import Account, KYCApplication, WelcomeBonus
 from .tiers import face_ok
 
 BONUS_MIN_KYC_TIER = 1      # the gift is paid when the account reaches Tier 2 (kyc_tier 1)
@@ -56,6 +56,14 @@ def _face_ok(user):
     from face_auth.service import face_is_unique
     return face_is_unique(user)
 
+def _id_already_paid(user):
+    """True when an ID this person submitted already collected the gift on another account, such as a closed one.
+    Closing an account frees its IDs so the person can register again, but the KYC applications stay on record."""
+    digests = [d for d in KYCApplication.objects.filter(user=user).values_list("identity_digest", flat=True) if d]
+    return bool(digests) and WelcomeBonus.objects.filter(
+        user__kyc_applications__identity_digest__in=digests).exclude(user=user).exists()
+
+
 def grant_welcome_bonus(user):
     """Pays once, when the account has reached Tier 2 (face check, one ID and a verified email),
     and only while the budget lasts. refresh_tier calls this after it raises the tier."""
@@ -63,6 +71,9 @@ def grant_welcome_bonus(user):
     if amount is None or amount <= 0:
         return None
     if getattr(settings, "WELCOME_BONUS_NEEDS_FACE", True) and not _face_ok(user):
+        return None
+    if _id_already_paid(user):
+        log.info("Welcome bonus refused for user %s: this ID already collected it on another account.", user.pk)
         return None
     budget = Decimal(str(getattr(settings, "WELCOME_BONUS_BUDGET", "0")))
     try:
