@@ -55,10 +55,12 @@ class VerifyPageTests(TestCase):
         doc(self.u, "nin")
         r = self.c.get(self.url)
         self.assertEqual(r.context["next_type"], "bvn")
-        self.assertEqual([s["state"] for s in r.context["steps"]], ["todo", "done", "todo"])
+        self.assertEqual([s["state"] for s in r.context["journey"]["steps"]],
+                         ["done", "todo", "done", "todo", "todo", "todo"])
 
     def test_when_more_information_is_needed_the_reason_and_the_form_show(self):
         a = doc(self.u, "nin", "additional_info")
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())     # the ID step opens after the face check
         s = User.objects.create_user("rev", password="x", is_staff=True)
         from accounts.models import KYCReview
         KYCReview.objects.create(application=a, reviewer=s, decision="additional_info", reason="Photo is blurry")
@@ -69,6 +71,7 @@ class VerifyPageTests(TestCase):
     def test_both_verified_shows_the_finished_state(self):
         doc(self.u, "nin")
         doc(self.u, "bvn")
+        Account.objects.filter(pk=self.acc.pk).update(kyc_tier=2)                           # Tier 3
         r = self.c.get(self.url)
         self.assertTrue(r.context["both"])
         self.assertFalse(r.context["can_submit"])

@@ -41,94 +41,84 @@ class Base(TestCase):
 
 @override_settings(**OFF)
 class AnyOneIdTests(Base):
-    def test_any_single_id_opens_tier_two(self):
-        for kind in ("nin", "passport", "drivers_license", "bvn"):
+    """Tier 2 = the face check plus one government ID (the email rule is off here).
+    Tier 3 adds the BVN and an approved address."""
+
+    def test_any_government_id_with_the_face_check_opens_tier_two(self):
+        for kind in ("nin", "passport", "drivers_license"):
             VerifiedDocument.objects.all().delete()
             Account.objects.filter(pk=self.acc.pk).update(kyc_tier=0)
+            self.face_done()
             doc(self.u, kind)
             refresh_tier(self.u)
             self.assertEqual(self.tier(), 2, kind)
+
+    def test_a_bvn_does_not_open_tier_two(self):
+        self.face_done()
+        doc(self.u, "bvn")
+        refresh_tier(self.u)
+        self.assertEqual(self.tier(), 1)
+
+    def test_an_id_without_the_face_check_stays_tier_one(self):
+        doc(self.u, "nin")
+        refresh_tier(self.u)
+        self.assertEqual(self.tier(), 1)
 
     def test_no_id_means_no_upgrade(self):
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 1)
 
-    def test_tier_three_needs_two_different_ids_an_address_and_the_face(self):
+    def test_tier_three_needs_the_bvn_an_address_and_the_tier_two_pieces(self):
         doc(self.u, "nin")
-        doc(self.u, "passport")
+        doc(self.u, "bvn")
         approved_address(self.u)
         self.face_done()
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 3)
 
     def test_each_missing_piece_holds_tier_three_back(self):
-        for missing in ("second_id", "address", "face"):
+        for missing in ("bvn", "address", "face"):
             Account.objects.filter(pk=self.acc.pk).update(kyc_tier=0, face_verified_at=None)
             VerifiedDocument.objects.all().delete()
             from accounts.models import AddressProof
             AddressProof.objects.all().delete()
             doc(self.u, "nin")
-            if missing != "second_id":
-                doc(self.u, "passport")
+            if missing != "bvn":
+                doc(self.u, "bvn")
             if missing != "address":
                 approved_address(self.u)
             if missing != "face":
                 self.face_done()
             refresh_tier(self.u)
-            self.assertEqual(self.tier(), 2, missing)               # only Tier 2
+            self.assertEqual(self.tier(), 1 if missing == "face" else 2, missing)
 
     @override_settings(KYC_EMAIL_REQUIRED=True)
     def test_the_email_still_matters(self):
-        doc(self.u, "nin")
-        refresh_tier(self.u)
-        self.assertEqual(self.tier(), 1)
-
-
-@override_settings(KYC_BVN_REQUIRED=True, KYC_EMAIL_REQUIRED=False, KYC_ADDRESS_REQUIRED=True)
-class BvnModeTests(Base):
-    def test_a_nin_alone_does_nothing_while_bvn_is_compulsory(self):
-        doc(self.u, "nin")
-        refresh_tier(self.u)
-        self.assertEqual(self.tier(), 1)
-
-    def test_bvn_opens_tier_two(self):
-        doc(self.u, "bvn")
-        refresh_tier(self.u)
-        self.assertEqual(self.tier(), 2)
-
-    def test_tier_three_needs_the_bvn_plus_one_more(self):
-        doc(self.u, "nin")
-        doc(self.u, "passport")
-        approved_address(self.u)
         self.face_done()
+        doc(self.u, "nin")
         refresh_tier(self.u)
-        self.assertEqual(self.tier(), 1)                            # two manual IDs are not enough here
-        doc(self.u, "bvn")
-        refresh_tier(self.u)
-        self.assertEqual(self.tier(), 3)
+        self.assertEqual(self.tier(), 1)
 
 
 class RuleHelperTests(SimpleTestCase):
-    @override_settings(KYC_BVN_REQUIRED=False)
-    def test_open_rules(self):
-        self.assertTrue(tiers.has_primary_id({"nin"}))
+    def test_the_tier_two_id_rules(self):
+        for kind in ("nin", "passport", "drivers_license"):
+            self.assertTrue(tiers.has_primary_id({kind}))
+        self.assertFalse(tiers.has_primary_id({"bvn"}))
         self.assertFalse(tiers.has_primary_id(set()))
-        self.assertTrue(tiers.has_required_ids({"nin", "passport"}))
+        self.assertFalse(tiers.has_primary_id({"junk"}))               # unknown types never count
+
+    def test_the_tier_three_id_rules(self):
+        self.assertTrue(tiers.has_required_ids({"nin", "bvn"}))
         self.assertFalse(tiers.has_required_ids({"nin"}))
-        self.assertFalse(tiers.has_required_ids({"junk", "other"}))   # unknown types never count
-
-    @override_settings(KYC_BVN_REQUIRED=True)
-    def test_bvn_rules(self):
-        self.assertFalse(tiers.has_primary_id({"nin"}))
-        self.assertTrue(tiers.has_primary_id({"bvn"}))
+        self.assertFalse(tiers.has_required_ids({"bvn"}))
         self.assertFalse(tiers.has_required_ids({"nin", "passport"}))
-        self.assertTrue(tiers.has_required_ids({"bvn", "nin"}))
+        self.assertFalse(tiers.has_required_ids({"junk", "other"}))
 
-    def test_the_tier_text_follows_the_setting(self):
-        with override_settings(KYC_BVN_REQUIRED=True):
-            self.assertIn("BVN", tiers.tier_text()[1][1])
-        with override_settings(KYC_BVN_REQUIRED=False):
-            self.assertNotIn("BVN verified", tiers.tier_text()[1][1])
+    def test_the_tier_text_names_the_steps(self):
+        text = tiers.tier_text()
+        self.assertIn("face check", text[1][1])
+        self.assertIn("BVN", text[2][1])
 
 
 @override_settings(**OFF)
@@ -257,31 +247,31 @@ class UpgradePageTests(Base):
             date_of_birth=timezone.localdate().replace(year=1990), identity_document="kyc/x.jpg",
             identity_digest="d" * 64, status="pending")
 
-    def test_a_new_customer_is_asked_for_any_id(self):
+    def test_a_new_customer_is_asked_for_the_face_check_first(self):
+        self.assertEqual(self.page()["nxt"][1], reverse("face_auth:begin", args=["signup"]))
+
+    def test_after_the_face_check_the_customer_is_asked_for_any_id(self):
+        self.face_done()
         nxt = self.page()["nxt"]
         self.assertEqual(nxt[1], reverse("accounts:verify"))
         self.assertIn("NIN", nxt[0])
 
     def test_a_pending_manual_id_sends_the_customer_to_the_face_check(self):
+        self.face_done()
         self.pending()
         self.assertEqual(self.page()["nxt"][1], reverse("face_auth:begin", args=["upgrade"]))
 
     def test_after_the_face_check_it_says_the_id_is_being_reviewed(self):
+        self.face_done()
         self.pending()
         self.session(status="review")
         self.assertIn("being reviewed", self.page()["nxt"][0])
 
-    def test_one_id_done_asks_for_a_second_different_one(self):
-        doc(self.u, "nin")
-        ctx = self.page()
-        self.assertIn("second", ctx["nxt"][0])
-        checks = dict(ctx["checks"])
-        self.assertTrue(checks["ID"])
-        self.assertFalse(checks["Second ID"])
-
-    @override_settings(KYC_BVN_REQUIRED=True)
-    def test_in_bvn_mode_the_old_wording_returns(self):
+    def test_one_id_done_asks_for_the_bvn(self):
+        self.face_done()
         doc(self.u, "nin")
         ctx = self.page()
         self.assertIn("BVN", ctx["nxt"][0])
-        self.assertIn("BVN", dict(ctx["checks"]))
+        checks = dict(ctx["checks"])
+        self.assertTrue(checks["ID"])
+        self.assertFalse(checks["BVN"])

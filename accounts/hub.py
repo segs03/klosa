@@ -7,7 +7,6 @@ from face_auth.models import FaceSession
 from .bonus import bonus_amount
 from .kyc_services import verified_types
 from .models import Account, AddressProof, KYCApplication, WelcomeBonus
-from .tiers import bvn_required
 
 GOV = {"nin", "passport", "drivers_license"}
 LABELS = {"done": "Done", "review": "In review", "todo": "To do", "retry": "Try again", "locked": "Locked"}
@@ -49,36 +48,36 @@ def build(user, acc):
         face, note = "todo", ""
     enrolled = bool(getattr(user, "face_enrollment", None))
 
-    steps = [{"title": "Phone number", "desc": "Verified when you signed up", "state": "done", "url": "", "cta": ""},
-             {"title": "Face check", "desc": "Three quick photos. It protects your money.", "state": face, "note": note,
-              "url": _begin(None if enrolled else "signup"), "cta": "Start face check", "face": True}]
-    idurl = _url("accounts:verify")
-
     def idstate(done, waiting_n, retry_hit):
         return "done" if done else "review" if waiting_n else "retry" if retry_hit else "todo"
 
-    if bvn_required():
-        steps.append({"title": "Bank verification number (BVN)", "desc": "11 digits", "cta": "Add BVN", "url": idurl,
-                      "state": idstate("bvn" in types, "bvn" in waiting, "bvn" in retry)})
-        steps.append({"title": "One more ID", "desc": "NIN, passport or driver's licence", "cta": "Add an ID", "url": idurl,
-                      "state": idstate(have >= 1, wait >= 1, bool(retry & GOV))})
-    else:
-        steps.append({"title": "Government ID", "desc": "NIN, passport or driver's licence", "cta": "Add your ID", "url": idurl,
-                      "state": idstate(have >= 1, wait >= 1, bool(retry & GOV))})
-        steps.append({"title": "A second ID", "desc": "A different one, for the highest limits", "cta": "Add a second ID", "url": idurl,
-                      "state": idstate(have >= 2, have + wait >= 2, False)})
+    idurl = _url("accounts:verify")
+
+    # The six steps. 1 to 4 open Tier 2 and the welcome gift. 5 and 6 (marked t3) open Tier 3.
+    steps = [{"title": "Phone number", "desc": "Verified when you signed up", "state": "done", "url": "", "cta": ""},
+             {"title": "Face check", "desc": "Three quick photos. It protects your money.", "state": face, "note": note,
+              "url": _begin(None if enrolled else "signup"), "cta": "Start face check", "face": True},
+             {"title": "Government ID", "desc": "NIN, passport or driver's licence", "cta": "Add your ID", "url": idurl,
+              "state": idstate(have >= 1, wait >= 1, bool(retry & GOV))}]
     if getattr(settings, "KYC_EMAIL_REQUIRED", True):
         steps.append({"title": "Email address", "desc": "We send you a code", "cta": "Verify email",
                       "url": _url(["accounts:email_verify", "accounts:verify_email", "accounts:email"]),
-                      "state": "done" if getattr(user, "email_verified", False) else "todo"})
+                      "state": "done" if user.email_verified_at else "todo"})
+    steps.append({"title": "Bank verification number (BVN)", "desc": "11 digits. Opens after Tier 2", "cta": "Add BVN",
+                  "url": idurl, "t3": True,
+                  "state": idstate("bvn" in types, "bvn" in waiting, "bvn" in retry)})
     if getattr(settings, "KYC_ADDRESS_REQUIRED", True):
         ap = AddressProof.objects.filter(user=user).order_by("-pk").first()
         st = "todo" if ap is None else "done" if ap.status == "approved" else "retry" if ap.status == "rejected" else "review"
-        steps.append({"title": "Proof of address", "desc": "A recent utility bill", "cta": "Add proof of address", "state": st,
+        steps.append({"title": "Proof of address", "desc": "A recent utility bill. Opens after Tier 2",
+                      "cta": "Add proof of address", "state": st, "t3": True,
                       "url": _url(["accounts:address", "accounts:address_proof", "accounts:address_submit"], "/accounts/address/")})
 
+    tier2 = acc.kyc_tier >= 1
     for s in steps:
-        s["locked"] = s["state"] in ("todo", "retry") and not s.get("face") and face != "done"
+        waiting_on_face = s["state"] in ("todo", "retry") and not s.get("face") and face != "done"
+        waiting_on_tier2 = bool(s.get("t3")) and s["state"] in ("todo", "retry") and not tier2
+        s["locked"] = waiting_on_face or waiting_on_tier2
         s["label"] = LABELS["locked"] if s["locked"] else LABELS[s["state"]]
     nxt = next((s for s in steps if s["state"] in ("todo", "retry") and not s["locked"]), None)
     done = sum(s["state"] == "done" for s in steps)
@@ -104,4 +103,5 @@ def verify_hub(request):
     return render(request, "accounts/verify_hub.html", {
         "acc": acc, "steps": steps, "next": nxt, "done": done, "total": len(steps), "pct": pct,
         "ring": round(RING * (1 - pct / 100), 1), "again": again,
+        "gift_step": sum(1 for s in steps if not s.get("t3")),
         "bonus": None if given else bonus_amount()})

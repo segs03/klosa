@@ -4,49 +4,49 @@ from django.db import transaction
 from .kyc_services import verified_types
 from .models import Account, AddressProof
 
-# Any one verified ID (BVN, NIN, passport or driver's licence) plus a verified email opens Tier 2.
-# Tier 3 adds a second, different ID, an approved address and the face check.
-# While KYC_BVN_REQUIRED is on, the old rule applies: BVN is compulsory, plus one more ID for Tier 3.
-REQUIRED_ID = "bvn"                  # kept for older imports; only compulsory while KYC_BVN_REQUIRED is on
-ALL_IDS = {"bvn", "nin", "passport", "drivers_license"}
-SECOND_IDS = {"nin", "passport", "drivers_license"}
+# The six steps, in the order the customer does them:
+#   1 phone, 2 face check, 3 one ID (NIN, passport or licence), 4 email   -> Tier 2 and the welcome gift
+#   5 BVN, 6 address                                                      -> Tier 3
+# The numbers below are kyc_tier values: 0 is Tier 1, 1 is Tier 2, 2 is Tier 3.
+GOV_IDS = {"nin", "passport", "drivers_license"}
+ALL_IDS = GOV_IDS | {"bvn"}
+SECOND_IDS = GOV_IDS                 # kept for older imports
+REQUIRED_ID = "bvn"                  # kept for older imports; BVN is now the Tier 3 step
 
 
 def bvn_required():
-    return bool(getattr(settings, "KYC_BVN_REQUIRED", False))
+    return False                     # kept so older imports still work; BVN is no longer a switch
 
 
 def tier_text():
-    if bvn_required():
-        return [
-            (1, "Phone verified", "Send, receive, save and pay"),
-            (2, "BVN verified and email verified",
-             "Higher limits, cash withdrawals, betting, physical and credit cards"),
-            (3, "BVN, one more ID, your address and a face check", "The highest limits"),
-        ]
     return [
         (1, "Phone verified", "Send, receive, save and pay"),
-        (2, "One ID (BVN, NIN, passport or licence) and a verified email",
-         "Higher limits, cash withdrawals, betting, physical and credit cards"),
-        (3, "A second ID, your address and a face check", "The highest limits"),
+        (2, "A face check, one ID (NIN, passport or licence) and a verified email",
+         "Your welcome gift, higher limits, cash withdrawals, betting, physical and credit cards"),
+        (3, "Your BVN and your address", "The highest limits"),
     ]
 
 
-TIERS = tier_text()      # for code that imports it; pages that must follow the setting call tier_text()
+TIERS = tier_text()      # for code that imports it
 
 
 def has_primary_id(types):
-    """The ID that opens Tier 2."""
-    if bvn_required():
-        return "bvn" in types
-    return bool(set(types) & ALL_IDS)
+    """The ID that opens Tier 2: a NIN, passport or driver's licence. BVN is kept for Tier 3."""
+    return bool(set(types) & GOV_IDS)
 
 
 def has_required_ids(types):
-    """The IDs Tier 3 needs."""
-    if bvn_required():
-        return "bvn" in types and bool(set(types) & SECOND_IDS)
-    return len(set(types) & ALL_IDS) >= 2
+    """The IDs Tier 3 needs: the Tier 2 ID plus the BVN."""
+    return has_primary_id(types) and "bvn" in types
+
+
+def face_ok(user, account):
+    if not getattr(settings, "KYC_FACE_REQUIRED", True):
+        return True
+    if account.face_verified_at:
+        return True
+    from face_auth.models import FaceSession          # imported here to avoid a circular import
+    return FaceSession.objects.filter(user=user, status="passed").exists()
 
 
 def address_ok(user):
@@ -63,10 +63,10 @@ def email_ok(user):
 
 def earned(user, account):
     types = verified_types(user)
-    if not has_primary_id(types) or not email_ok(user):
-        return 0                                           # no first ID or no email, no upgrade
-    if has_required_ids(types) and account.face_verified_at and address_ok(user):
-        return 2
+    if not (face_ok(user, account) and has_primary_id(types) and email_ok(user)):
+        return 0                                           # Tier 2 needs the face check, one ID and the email
+    if "bvn" in types and address_ok(user):
+        return 2                                           # Tier 3 adds the BVN and the address
     return 1
 
 
@@ -81,5 +81,5 @@ def refresh_tier(user):
             acc.kyc_tier = new
             acc.save(update_fields=["kyc_tier"])       # update_fields lets the notice signal see the change
         from .bonus import grant_welcome_bonus
-        grant_welcome_bonus(user)          # pays only if every rule is met, and only once
+        grant_welcome_bonus(user)          # pays only once the account is on Tier 2, and only once
         return acc

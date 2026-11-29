@@ -26,10 +26,17 @@ class HubTests(TestCase):
         self.assertTrue(s["Government ID"]["locked"])
         self.assertEqual(self.c.get(self.url).context["next"]["title"], "Face check")
 
-    def test_bvn_is_hidden_unless_required(self):
-        self.assertNotIn("Bank verification number (BVN)", self.steps())
-        with override_settings(KYC_BVN_REQUIRED=True):
-            self.assertIn("Bank verification number (BVN)", self.steps())
+    def test_the_six_steps_come_in_order_and_tier_three_waits_for_tier_two(self):
+        steps = self.c.get(self.url).context["steps"]
+        self.assertEqual([s["title"] for s in steps],
+                         ["Phone number", "Face check", "Government ID", "Email address",
+                          "Bank verification number (BVN)", "Proof of address"])
+        s = {x["title"]: x for x in steps}
+        self.assertTrue(s["Bank verification number (BVN)"]["locked"])
+        self.assertTrue(s["Proof of address"]["locked"])
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now(), kyc_tier=1)
+        s = self.steps()
+        self.assertFalse(s["Bank verification number (BVN)"]["locked"] or s["Proof of address"]["locked"])
 
     def test_a_passed_face_check_unlocks_the_id_step(self):
         FaceSession.objects.create(user=self.u, purpose="signup", status="passed", nonce_hash="x",

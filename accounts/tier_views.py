@@ -9,8 +9,7 @@ from face_auth.models import FaceSession
 from .kyc_services import OPEN, verified_types
 from .models import Account, KYCApplication
 from .services import TIER_LIMITS
-from .tiers import (address_ok, bvn_required, email_ok, has_primary_id, has_required_ids, refresh_tier,
-                    tier_text)
+from .tiers import address_ok, email_ok, face_ok, has_primary_id, refresh_tier, tier_text
 
 
 @login_required
@@ -18,45 +17,41 @@ def upgrade(request):
     user = request.user
     acc = get_object_or_404(Account, user=user)
     types = verified_types(user)
-    has_id = has_primary_id(types)                     # BVN while that is compulsory, otherwise any one ID
+    face = face_ok(user, acc)
+    has_id = has_primary_id(types)                     # a NIN, passport or licence opens Tier 2
     email = email_ok(user)                             # always True while the email rule is switched off
-    has_second = has_required_ids(types)               # what Tier 3 needs on top of the first ID
+    has_bvn = "bvn" in types                           # BVN and address open Tier 3
     has_address = address_ok(user)                     # always True while the address rule is switched off
-    face = bool(acc.face_verified_at)
 
     # A manual ID (NIN, passport, licence) waits for a staff member, who compares the photo with the face check.
-    waiting = (not has_id and not bvn_required()
+    waiting = (not has_id
                and KYCApplication.objects.filter(user=user, status__in=OPEN).exclude(document_type="bvn").exists())
     face_sent = FaceSession.objects.filter(user=user, purpose="upgrade", status__in=("review", "passed")).exists()
+    enrolled = bool(getattr(user, "face_enrollment", None))
 
-    # The next thing to do, in the order the customer should do it:
-    # Tier 2 is an ID and an email, Tier 3 adds a second ID, an address and the face check.
-    if not has_id and bvn_required():
-        nxt = ("Verify your BVN", reverse("accounts:verify"))
+    # The next thing to do, in the order the customer should do it.
+    if not face:
+        nxt = ("Do the face check", reverse("face_auth:begin", args=["upgrade" if enrolled else "signup"]))
     elif waiting and not face_sent:
         nxt = ("Do the face check so we can confirm your ID", reverse("face_auth:begin", args=["upgrade"]))
     elif waiting:
         nxt = ("Your ID is being reviewed", reverse("accounts:verify"))
     elif not has_id:
-        nxt = ("Verify an ID (BVN, NIN, passport or driver's licence)", reverse("accounts:verify"))
+        nxt = ("Verify an ID (NIN, passport or driver's licence)", reverse("accounts:verify"))
     elif not email:
         nxt = ("Verify your email", reverse("accounts:email"))
-    elif not has_second:
-        nxt = ("Verify one more ID (NIN, passport or licence)" if bvn_required()
-               else "Verify a second, different ID", reverse("accounts:verify"))
+    elif not has_bvn:
+        nxt = ("Verify your BVN", reverse("accounts:verify"))
     elif not has_address:
         nxt = ("Add your address", reverse("accounts:address"))
-    elif not face:
-        nxt = ("Do the face check", reverse("face_auth:begin", args=["upgrade"]))
     else:
         nxt = None
 
     rows = [{"n": n, "need": need, "gives": gives, "single": TIER_LIMITS[n - 1]["single"],
              "daily": TIER_LIMITS[n - 1]["daily"], "reached": acc.tier >= n, "current": acc.tier == n}
             for n, need, gives in tier_text()]
-    checks = [("Phone", True), ("BVN" if bvn_required() else "ID", has_id), ("Email", email),
-              ("One more ID" if bvn_required() else "Second ID", has_second),
-              ("Address", has_address), ("Face check", face)]
+    checks = [("Phone", True), ("Face check", face), ("ID", has_id), ("Email", email),
+              ("BVN", has_bvn), ("Address", has_address)]
     return render(request, "accounts/upgrade.html", {"acc": acc, "rows": rows, "nxt": nxt, "checks": checks})
 
 

@@ -105,11 +105,11 @@ def _kyc(app, old, new, created):
     if created:
         notify_user(u, "ID received", "We are reviewing it. We will tell you the result here.", "info", link)
     elif new == "verified":
-        missing = {"nin", "bvn"} - verified_types(u)
         label = DOC_TYPES.get(app.document_type, (app.document_type,))[0]
         tail = ""
-        if missing and getattr(settings, "WELCOME_BONUS_ENABLED", False):
-            tail = f" Verify your {' and '.join(sorted(m.upper() for m in missing))} to get your welcome gift."
+        if (app.document_type != "bvn" and not u.email_verified_at
+                and getattr(settings, "WELCOME_BONUS_ENABLED", False)):
+            tail = " Verify your email to reach Tier 2 and get your welcome gift."
         notify_user(u, "ID verified", f"Your {label} is verified.{tail}", "success", link)
     elif new in ("rejected", "additional_info"):
         r = app.reviews.order_by("-reviewed_at").first()

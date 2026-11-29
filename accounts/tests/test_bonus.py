@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from accounts.bonus import credit_offer, grant_welcome_bonus
 from accounts.kyc_services import review_application, submit_application, verified_types
@@ -60,45 +61,48 @@ class BonusTests(TestCase):
         self.acc.refresh_from_db()
         return self.acc.balance
 
-    def both(self):
-        approve(apply(self.u, "nin"))
-        approve(apply(self.u, "bvn"))
+    def tier_two(self, user=None, acc=None):
+        """The face check, the email and an approved NIN make Tier 2, and Tier 2 pays the gift."""
+        user, acc = user or self.u, acc or self.acc
+        Account.objects.filter(pk=acc.pk).update(face_verified_at=timezone.now())
+        User.objects.filter(pk=user.pk).update(email=f"gift{user.pk}@example.com", email_verified_at=timezone.now())
+        approve(apply(user, "nin"))
 
     def test_one_id_alone_pays_nothing(self):
         approve(apply(self.u, "nin"))
         self.assertEqual((self.bal(), WelcomeBonus.objects.count()), (Decimal("0"), 0))
         self.acc.refresh_from_db()
-        self.assertEqual(self.acc.kyc_tier, 0)          # a NIN alone no longer upgrades; only the BVN does
+        self.assertEqual(self.acc.kyc_tier, 0)          # a NIN alone does not upgrade: Tier 2 also needs the face check and the email
 
-    def test_nin_and_bvn_together_pay_the_gift_once_and_record_it(self):
-        self.both()
+    def test_tier_two_pays_the_gift_once_and_records_it(self):
+        self.tier_two()
         self.assertEqual(self.bal(), Decimal("200000"))
         b = WelcomeBonus.objects.get()
         self.assertTrue(Transaction.objects.filter(reference=b.reference, description="Welcome bonus", amount=Decimal("200000")).exists())
         self.assertIsNone(grant_welcome_bonus(self.u))
         self.assertEqual(self.bal(), Decimal("200000"))
-        self.assertTrue(verified_types(self.u) >= {"nin", "bvn"})
+        self.assertTrue(verified_types(self.u) >= {"nin"})
 
     def test_the_balance_audit_still_passes(self):
-        self.both()
+        self.tier_two()
         call_command("audit_balances")
 
     def test_the_customer_is_told_about_the_gift_and_about_credit(self):
-        self.both()
+        self.tier_two()
         titles = set(Notification.objects.filter(user=self.u).values_list("title", flat=True))
         self.assertTrue({"Welcome gift", "ID verified", "Credit is coming soon"} <= titles)
         self.assertTrue(Notification.objects.filter(user=self.u, key="credit_offer").exists())
 
     @override_settings(CREDIT_MIN_ACCOUNT_AGE_DAYS=0)
     def test_an_eligible_customer_gets_the_amount_and_a_link_to_ask(self):
-        self.both()
+        self.tier_two()
         n = Notification.objects.get(user=self.u, key="credit_offer_ready")
         self.assertIn("500,000", n.body)
         self.assertEqual(n.title, "You qualify for credit")
         self.assertTrue(n.link.endswith("/credit/request/"))
 
     def test_the_offer_text_counts_down_the_days(self):
-        self.both()
+        self.tier_two()
         self.acc.refresh_from_db()
         ok, text = credit_offer(self.acc)
         self.assertFalse(ok)
@@ -106,15 +110,14 @@ class BonusTests(TestCase):
 
     @override_settings(WELCOME_BONUS_ENABLED=False)
     def test_a_switched_off_gift_pays_nothing(self):
-        self.both()
+        self.tier_two()
         self.assertEqual(self.bal(), Decimal("0"))
 
     @override_settings(WELCOME_BONUS_BUDGET="300000")
     def test_the_budget_cap_stops_further_gifts(self):
-        self.both()
+        self.tier_two()
         u2, acc2 = customer()
-        approve(apply(u2, "nin"))
-        approve(apply(u2, "bvn"))
+        self.tier_two(u2, acc2)
         acc2.refresh_from_db()
         self.assertEqual((self.bal(), acc2.balance, WelcomeBonus.objects.count()), (Decimal("200000"), Decimal("0"), 1))
 

@@ -41,10 +41,10 @@ class VerifyBvnTests(TestCase):
 
 
     @override_settings(KYC_EMAIL_REQUIRED=False)
-    def test_the_account_reaches_tier_two(self):
+    def test_a_bvn_alone_does_not_raise_the_tier(self):
         verify_bvn(self.user, NUMBER)
         self.acc.refresh_from_db()
-        self.assertEqual(self.acc.kyc_tier, 1)
+        self.assertEqual(self.acc.kyc_tier, 0)        # Tier 2 needs the face check and a government ID
 
     def test_spaces_and_dashes_in_the_number_are_ignored(self):
         verify_bvn(self.user, "123 4567-8901")

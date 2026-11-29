@@ -11,6 +11,8 @@ staticfiles/
 private_media/
 models/
 *.bak
+.sixstep_backup/
+.testfix_backup/
 
 # Environment variables
 .env

@@ -94,13 +94,13 @@ class StatusNoticeTests(TestCase):
         self.assertEqual(n.level, "warning")
 
     @override_settings(WELCOME_BONUS_ENABLED=True)
-    def test_id_verified_nudges_towards_the_other_id(self):
+    def test_id_verified_nudges_towards_the_email(self):
         app = self.kyc("nin")
         VerifiedDocument.objects.create(user=self.u, document_type="nin", identity_digest=app.identity_digest,
                                         verified_at=timezone.now(), source_application=app)
         app.status = "verified"
         app.save(update_fields=["status"])
-        self.assertIn("BVN", notice(self.u, "ID verified").body)
+        self.assertIn("email", notice(self.u, "ID verified").body)
 
     def test_credit_request_and_approval(self):
         a = CreditApplication.objects.create(user=self.u, requested_amount=Decimal("100000"))

@@ -11,9 +11,10 @@ from django.utils import timezone
 
 from transactions.models import Transaction
 from .credit_services import _get_credit_policy, eligibility_problem
-from .kyc_services import verified_types
 from .models import Account, WelcomeBonus
-from .tiers import has_required_ids
+from .tiers import face_ok
+
+BONUS_MIN_KYC_TIER = 1      # the gift is paid when the account reaches Tier 2 (kyc_tier 1)
 
 log = logging.getLogger(__name__)
 
@@ -49,16 +50,17 @@ def send_credit_offer(user, account, key="credit_offer_ready"):
                        key=key if eligible else "credit_offer")
 
 def _face_ok(user):
-    if not Account.objects.filter(user=user, face_verified_at__isnull=False).exists():
+    acc = Account.objects.filter(user=user).first()
+    if acc is None or not face_ok(user, acc):
         return False
     from face_auth.service import face_is_unique
     return face_is_unique(user)
 
 def grant_welcome_bonus(user):
-    """Pays once, only when the BVN and one more ID (NIN, passport or driver's licence) are both
-    verified, and only while the budget lasts. Call it inside the transaction that verified the ID."""
+    """Pays once, when the account has reached Tier 2 (face check, one ID and a verified email),
+    and only while the budget lasts. refresh_tier calls this after it raises the tier."""
     amount = bonus_amount()
-    if amount is None or amount <= 0 or not has_required_ids(verified_types(user)):
+    if amount is None or amount <= 0:
         return None
     if getattr(settings, "WELCOME_BONUS_NEEDS_FACE", True) and not _face_ok(user):
         return None
@@ -66,7 +68,8 @@ def grant_welcome_bonus(user):
     try:
         with transaction.atomic():
             acc = Account.objects.select_for_update().filter(user=user).first()
-            if acc is None or acc.closed_at or WelcomeBonus.objects.filter(user=user).exists():
+            if (acc is None or acc.closed_at or acc.kyc_tier < BONUS_MIN_KYC_TIER
+                    or WelcomeBonus.objects.filter(user=user).exists()):
                 return None
             given = WelcomeBonus.objects.aggregate(t=Sum("amount"))["t"] or Decimal("0")
             if given + amount > budget:

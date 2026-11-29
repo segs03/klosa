@@ -117,14 +117,14 @@ class ReviewTests(Base):
 
 
     @override_settings(KYC_EMAIL_REQUIRED=False)
-    def test_a_bvn_approval_raises_the_tier(self):
+    def test_a_bvn_approval_alone_does_not_raise_the_tier(self):
         app = KYCApplication.objects.create(
             user=self.user, country_code="NG", document_type="bvn", legal_name="Ada Obi",
             date_of_birth=date(1990, 1, 1), identity_document="kyc/x.jpg",
             identity_digest=id_digest("bvn", "12345678901"))
         review_application(app.pk, self.staff(), "approved", "ok")
         self.acc.refresh_from_db()
-        self.assertEqual(self.acc.kyc_tier, 1)
+        self.assertEqual(self.acc.kyc_tier, 0)        # Tier 2 needs the face check and a government ID
 
     def test_rejection_and_requests_for_more_information(self):
         a = self.submit()
@@ -219,7 +219,7 @@ class ViewTests(Base):
         self.assertRedirects(r, self.url)
         a = KYCApplication.objects.get()
         self.assertRegex(a.identity_document.name, r"^kyc/[0-9a-f]{32}\.jpg$")
-        self.assertContains(self.client.get(self.url), "reviewing")
+        self.assertContains(self.client.get(self.url), "checking your ID")
 
     def test_fake_files_big_files_and_a_missing_consent_are_refused(self):
         self.post(document=upload("id.jpg", b"this is text, not an image"))
@@ -232,6 +232,7 @@ class ViewTests(Base):
         a = self.submit()
         review_application(a.pk, self.staff(), "additional_info", "Photo is blurry")
         KYCApplication.objects.filter(pk=a.pk).update(status="additional_info")
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())     # the ID step opens after the face check
         self.assertContains(self.client.get(self.url), "Photo is blurry")
 
     def test_anonymous_users_are_sent_to_login(self):

@@ -17,12 +17,13 @@ from .kyc_forms import BVNForm, KYCForm
 from .kyc_services import (DOC_TYPES, age_on, duplicate_hints, review_application,
                            submit_application, verified_types)
 from .models import Account, AddressProof, KYCApplication, WelcomeBonus
-from .tiers import SECOND_IDS
+from .journey import build_journey
+from .tiers import GOV_IDS
 from .utils import throttled
 
 log = logging.getLogger("kyc.audit")
 
-SECOND_ID_ORDER = ("nin", "passport", "drivers_license")
+GOV_ID_ORDER = ("nin", "passport", "drivers_license")
 
 
 def _staff(user):
@@ -51,14 +52,14 @@ def verify_view(request):
     types = verified_types(request.user)
     apps = {a.document_type: a for a in KYCApplication.objects.filter(user=request.user).order_by("submitted_at")}
 
-    # BVN is compulsory and checked from the number alone. One more ID (photo) is also needed.
-    second_done = bool(types & SECOND_IDS)
-    second_pending = any(a.status in ("pending", "under_review") for t, a in apps.items() if t in SECOND_IDS)
+    # Step 3 takes one ID with a photo (NIN, passport or licence). Step 5 takes the BVN from the number alone.
+    gov_done = bool(types & GOV_IDS)
+    gov_pending = any(a.status in ("pending", "under_review") for t, a in apps.items() if t in GOV_IDS)
     options = []
+    if not gov_done and not gov_pending:
+        options += list(GOV_ID_ORDER)
     if "bvn" not in types:
         options.append("bvn")
-    if not second_done and not second_pending:
-        options += list(SECOND_ID_ORDER)
     can_submit = bool(options) and not account.closed_at
     next_type = options[0] if options else None
 
@@ -80,7 +81,7 @@ def verify_view(request):
 
     form = KYCForm(None if is_bvn else (request.POST or None),
                    None if is_bvn else (request.FILES or None),
-                   initial={"doc_type": next_type or "nin"})
+                   initial={"doc_type": next_type if next_type in GOV_IDS else "nin"})
 
     if request.method == "POST" and can_submit and not is_bvn:
         if throttled(request, "kyc", 10):
@@ -102,27 +103,18 @@ def verify_view(request):
 
     selected_type = "bvn" if is_bvn else (form["doc_type"].value() or "")
 
-    bvn_app = apps.get("bvn")
-    second_apps = [a for t, a in apps.items() if t in SECOND_IDS]
-    second_app = max(second_apps, key=lambda a: a.submitted_at) if second_apps else None
-    address = AddressProof.objects.filter(user=request.user).first()
-    addr_state = {"approved": "done", "pending": "review", "rejected": "rejected"}.get(
-        address.status if address else "", "todo")
-
-    s1 = _state("bvn" in types, bvn_app)
-    s2 = _state(second_done, second_app)
-    steps = [
-        {"code": "bvn", "label": "Bank verification (BVN)", "state": s1, "note": _note(bvn_app, s1)},
-        {"code": "id", "label": "One more ID (NIN, passport or licence)", "state": s2, "note": _note(second_app, s2)},
-        {"code": "address", "label": "Proof of address", "state": addr_state, "url": reverse("accounts:address"),
-         "note": address.reason if address and addr_state == "rejected" else ""},
-    ]
+    # The ID that is still open (in review, or sent back), so the page can show the reviewer's message.
+    open_apps = [a for t, a in apps.items() if t in GOV_IDS and t not in types]
+    app = max(open_apps, key=lambda a: a.submitted_at) if open_apps else None
+    last_review = (app.reviews.order_by("-reviewed_at").first()
+                   if app and app.status in ("additional_info", "rejected") else None)
 
     given = WelcomeBonus.objects.filter(user=request.user).first()
     return render(request, "accounts/verify.html", {
         "form": form, "bvn_form": bvn_form, "bvn_result": bvn_result, "selected_type": selected_type,
-        "account": account, "steps": steps, "can_submit": can_submit,
-        "both": "bvn" in types and second_done,
+        "account": account, "journey": build_journey(request.user, account, types=types, apps=apps),
+        "app": app, "last_review": last_review, "can_submit": can_submit,
+        "both": gov_done and "bvn" in types,
         "type_options": [(t, DOC_TYPES[t][0]) for t in options],
         "next_type": next_type, "bonus_amount": bonus_amount() if not given else None, "bonus_given": given})
 

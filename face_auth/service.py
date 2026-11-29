@@ -120,9 +120,9 @@ def _flag_duplicates(user, vec):
 
 def _welcome(user_id):
     try:
-        from accounts.bonus import grant_welcome_bonus
+        from accounts.tiers import refresh_tier
         from django.contrib.auth import get_user_model
-        grant_welcome_bonus(get_user_model().objects.get(pk=user_id))
+        refresh_tier(get_user_model().objects.get(pk=user_id))     # raises the tier, then pays the gift if due
     except Exception:
         log.exception("welcome gift failed for %s", user_id)
 
@@ -259,6 +259,8 @@ def finish(pk):
             return close("failed", "auto", reason="A face is already enrolled on this account.")
         FaceEnrollment.objects.create(user=s.user, template_enc=vault.seal(vec))
         _flag_duplicates(s.user, vec)
+        from accounts.models import Account
+        Account.objects.filter(user=s.user).update(face_verified_at=timezone.now())   # step 2 of 6 is done
         transaction.on_commit(lambda: _welcome(s.user_id))
         return close("passed", "auto", round(low, 3))
     if enrolled is None:

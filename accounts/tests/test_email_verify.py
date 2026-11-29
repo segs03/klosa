@@ -172,36 +172,41 @@ class ServiceTests(Base):
 
 @override_settings(**PIN)
 class TierTests(Base):
-    """Tier 2 = BVN + verified email. Tier 3 = also a second ID, an address and the face check."""
+    """Tier 2 = face check + one ID + verified email. Tier 3 = also the BVN and an address."""
 
     def tier(self):
         self.acc.refresh_from_db()
         return self.acc.tier
+
+    def face(self):
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())
 
     def verify_email(self):
         self.send()
         self.assertTrue(ev.check_code(self.u, self.code()))         # check_code refreshes the tier itself
 
     def rest_of_tier_three(self):
-        doc(self.u, "nin")
-        approved_address(self.u)
-        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())
-
-    def test_bvn_alone_is_not_enough_for_tier_two(self):
         doc(self.u, "bvn")
+        approved_address(self.u)
+
+    def test_an_id_alone_is_not_enough_for_tier_two(self):
+        self.face()
+        doc(self.u, "nin")
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 1)
 
-    def test_bvn_then_email_makes_tier_two(self):
-        doc(self.u, "bvn")
+    def test_id_then_email_makes_tier_two(self):
+        self.face()
+        doc(self.u, "nin")
         refresh_tier(self.u)
         self.verify_email()
         self.assertEqual(self.tier(), 2)
 
-    def test_email_then_bvn_also_makes_tier_two(self):
+    def test_email_then_id_also_makes_tier_two(self):
+        self.face()
         self.verify_email()
-        self.assertEqual(self.tier(), 1)                            # no BVN yet
-        doc(self.u, "bvn")
+        self.assertEqual(self.tier(), 1)                            # no ID yet
+        doc(self.u, "nin")
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 2)
 
@@ -209,8 +214,14 @@ class TierTests(Base):
         self.verify_email()
         self.assertEqual(self.tier(), 1)
 
-    def test_tier_three_needs_the_rest_on_top(self):
-        doc(self.u, "bvn")
+    def test_without_the_face_check_the_id_and_email_stay_tier_one(self):
+        doc(self.u, "nin")
+        self.verify_email()
+        self.assertEqual(self.tier(), 1)
+
+    def test_tier_three_needs_the_bvn_and_address_on_top(self):
+        self.face()
+        doc(self.u, "nin")
         self.verify_email()
         self.assertEqual(self.tier(), 2)
         self.rest_of_tier_three()
@@ -218,13 +229,15 @@ class TierTests(Base):
         self.assertEqual(self.tier(), 3)
 
     def test_everything_else_without_the_email_stays_tier_one(self):
-        doc(self.u, "bvn")
+        self.face()
+        doc(self.u, "nin")
         self.rest_of_tier_three()
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 1)
 
     def test_losing_the_email_does_not_lower_the_tier(self):
-        doc(self.u, "bvn")
+        self.face()
+        doc(self.u, "nin")
         self.verify_email()
         u = self.fresh()
         u.email = "other@example.com"
@@ -234,7 +247,8 @@ class TierTests(Base):
 
     @override_settings(KYC_EMAIL_REQUIRED=False)
     def test_rule_can_be_switched_off(self):
-        doc(self.u, "bvn")
+        self.face()
+        doc(self.u, "nin")
         refresh_tier(self.u)
         self.assertEqual(self.tier(), 2)
 
@@ -286,15 +300,18 @@ class ViewTests(Base):
         codes = [self.c.post(reverse("accounts:email_verify"), {"code": self.wrong()}).status_code for _ in range(20)]
         self.assertEqual(codes[-1], 429)
 
-    def test_upgrade_page_asks_for_the_email_right_after_the_bvn(self):
-        doc(self.u, "bvn")
+    def test_upgrade_page_asks_for_the_email_right_after_the_id(self):
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())
+        doc(self.u, "nin")
         r = self.c.get(reverse("accounts:upgrade"))
         self.assertEqual(r.context["nxt"][1], reverse("accounts:email"))
         self.assertIs(dict(r.context["checks"])["Email"], False)
 
-    def test_after_the_email_it_asks_for_the_second_id(self):
-        doc(self.u, "bvn")
+    def test_after_the_email_it_asks_for_the_bvn(self):
+        Account.objects.filter(pk=self.acc.pk).update(face_verified_at=timezone.now())
+        doc(self.u, "nin")
         get_user_model().objects.filter(pk=self.u.pk).update(email="ann@example.com", email_verified_at=timezone.now())
         r = self.c.get(reverse("accounts:upgrade"))
         self.assertEqual(r.context["nxt"][1], reverse("accounts:verify"))
+        self.assertIn("BVN", r.context["nxt"][0])
         self.assertIs(dict(r.context["checks"])["Email"], True)

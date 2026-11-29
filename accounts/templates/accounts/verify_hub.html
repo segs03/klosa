@@ -41,7 +41,7 @@
       <span class="vh-pct">{{ pct }}%</span>
     </div>
     <div><small>Your progress</small><b>{{ done }} of {{ total }} steps done</b>
-      {% if bonus %}<small>Finish them all to get a ₦{{ bonus|floatformat:0 }} welcome gift.</small>{% endif %}</div>
+      {% if bonus %}<small>Finish the first {{ gift_step }} steps to get a ₦{{ bonus|floatformat:0 }} welcome gift.</small>{% elif acc.kyc_tier == 1 %}<small>Add your BVN and address to reach Tier 3.</small>{% endif %}</div>
   </div>
 
   {% if again %}<div class="vh-next"><b>Repeat your face check</b><small>You sent a new ID. A quick check lets staff compare it with your face.</small>

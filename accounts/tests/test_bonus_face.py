@@ -15,7 +15,7 @@ User = get_user_model()
 _n = iter(range(1, 10**6))
 
 
-def customer(face=True, enrolled=True):
+def customer(face=True, enrolled=True, tier=1):
     n = next(_n)
     u = User.objects.create_user(f"u{n}", password="x")
     acc = Account.objects.create(user=u, account_number=str(1000000000 + n))
@@ -29,6 +29,7 @@ def customer(face=True, enrolled=True):
         Account.objects.filter(pk=acc.pk).update(face_verified_at=timezone.now())
     if enrolled:
         FaceEnrollment.objects.create(user=u, template_enc=vault.seal(b"template"))
+    Account.objects.filter(pk=acc.pk).update(kyc_tier=tier)       # the gift is paid on Tier 2 (kyc_tier 1)
     return u, acc
 
 
@@ -63,7 +64,6 @@ class BonusFaceTests(TestCase):
         acc2.refresh_from_db()
         self.assertEqual(acc2.balance, Decimal("0"))
 
-    @override_settings(KYC_BVN_REQUIRED=True)
-    def test_when_a_bvn_is_required_two_other_ids_do_not_pay(self):
-        u, _ = customer()
+    def test_below_tier_two_no_gift(self):
+        u, _ = customer(tier=0)
         self.assertIsNone(self.pay(u))
