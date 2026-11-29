@@ -134,18 +134,18 @@ class SixStepTests(TestCase):
 
     def test_the_hub_shows_the_six_steps_in_order_and_locks_tier_3_until_tier_2(self, *_):
         u, acc = make_user()
-        steps, nxt, done, _again = hub.build(u, acc)
-        self.assertEqual([s["title"] for s in steps],
+        j = hub.build_journey(u, acc)
+        self.assertEqual([s.title for s in j.steps],
                          ["Phone number", "Face check", "Government ID", "Email address",
                           "Bank verification number (BVN)", "Proof of address"])
-        self.assertTrue(steps[4]["locked"] and steps[5]["locked"])
-        self.assertEqual(nxt["title"], "Face check")
+        self.assertTrue(j.steps[4].locked and j.steps[5].locked)
+        self.assertEqual(j.current.title, "Face check")
         add_face(u)
         add_id(u, "nin")
         add_email(u)
         tiers.refresh_tier(u)
         acc.refresh_from_db()
-        steps, nxt, done, _again = hub.build(u, acc)
-        self.assertEqual(done, 4)
-        self.assertFalse(steps[4]["locked"] or steps[5]["locked"])
-        self.assertEqual(nxt["title"], "Bank verification number (BVN)")
+        j = hub.build_journey(u, acc)
+        self.assertEqual(j.done_count, 4)
+        self.assertFalse(j.steps[4].locked or j.steps[5].locked)
+        self.assertEqual(j.current.title, "Bank verification number (BVN)")

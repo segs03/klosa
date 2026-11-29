@@ -17,7 +17,7 @@ from .kyc_forms import BVNForm, KYCForm
 from .kyc_services import (DOC_TYPES, age_on, duplicate_hints, review_application,
                            submit_application, verified_types)
 from .models import Account, AddressProof, KYCApplication, WelcomeBonus
-from .journey import build_journey
+from .hub import build_journey
 from .tiers import GOV_IDS
 from .utils import throttled
 

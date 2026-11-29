@@ -163,6 +163,37 @@ def status(request):
         "capturing": mine.filter(status="capturing", expires_at__gt=timezone.now()).exists()})   
      
       
-       
+def diagnose(request):
+    """Superuser-only. Shows whether the face engine starts on this server, and how much memory it uses."""
+    import os
+    import platform
+    import resource
+    import traceback
+
+    from django.conf import settings
+    from django.http import Http404, HttpResponse
+
+    from . import engine
+
+    if not (request.user.is_authenticated and request.user.is_superuser):
+        raise Http404
+    out = [f"python {platform.python_version()} on {platform.platform()}"]
+    for lib in ("cv2", "mediapipe", "numpy"):
+        try:
+            out.append(f"{lib}: {__import__(lib).__version__}")
+        except Exception as error:
+            out.append(f"{lib}: NOT AVAILABLE ({error})")
+    for name in engine.MODELS:
+        path = os.path.join(settings.FACE_MODEL_DIR, name)
+        out.append(f"model {name}: " + (f"{os.path.getsize(path) // 1024} KB" if os.path.isfile(path) else "MISSING"))
+    out.append(f"engine.available(): {engine.available()}")
+    try:
+        engine._load()
+        out.append("models load: OK")
+    except Exception:
+        out.append("models load: FAILED\n" + traceback.format_exc())
+    out.append(f"peak memory so far: {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024} MB")
+    out.append(f"FACE_ENFORCE={sorted(settings.FACE_ENFORCE)}  liveness={getattr(settings, 'FACE_LIVENESS_MODE', 'off')}")
+    return HttpResponse("\n".join(out), content_type="text/plain")
          
     

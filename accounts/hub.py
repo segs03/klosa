@@ -1,107 +1,152 @@
-from django.conf import settings
+"""The verification journey and the steps page that shows it (name: accounts:verify_hub).
+
+    1 phone   2 face check   3 one ID (NIN, passport or licence)   4 email   -> Tier 2 and the welcome gift
+    5 BVN     6 address                                                      -> Tier 3
+
+Steps 3 and 4 wait for the face check. Steps 5 and 6 wait for Tier 2.
+
+build_journey() is the one place the six steps are worked out. It returns a dict whose keys also read as
+attributes (journey.steps, step.key). This page and the ID and BVN page (kyc_views.verify_view, name
+accounts:verify) both read it, so they cannot disagree. What earns
+Tier 2 and Tier 3 is decided in tiers.py. Sending an ID or a BVN happens on accounts:verify.
+"""
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 from django.urls import NoReverseMatch, reverse
 
 from face_auth.models import FaceSession
+
 from .bonus import bonus_amount
 from .kyc_services import verified_types
 from .models import Account, AddressProof, KYCApplication, WelcomeBonus
+from .tiers import GOV_IDS, address_ok, email_ok, face_ok
 
-GOV = {"nin", "passport", "drivers_license"}
-LABELS = {"done": "Done", "review": "In review", "todo": "To do", "retry": "Try again", "locked": "Locked"}
-RING = 213.6
+ACTIONABLE = ("todo", "more", "rejected")
+APP_STATES = {"pending": "review", "under_review": "review", "additional_info": "more", "rejected": "rejected"}
 
 
-def _url(names, fallback="#", **kw):
-    for n in ([names] if isinstance(names, str) else names):
+class _Attr(dict):
+    """A dict whose keys also read as attributes, so journey.steps and step.key work as well as journey["steps"]."""
+
+    def __getattr__(self, name):
         try:
-            return reverse(n, **kw)
-        except NoReverseMatch:
-            continue
-    return fallback
+            return self[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+
+def _app_state(done, app):
+    if done:
+        return "done"
+    if app is None:
+        return "todo"
+    return APP_STATES.get(app.status, "todo")
+
+
+def _url(name, **kwargs):
+    try:
+        return reverse(name, **kwargs)
+    except NoReverseMatch:
+        return ""
 
 
 def _begin(purpose, again=False):
-    url = _url("face_auth:begin", kwargs={"purpose": purpose}) if purpose else ""
-    if url in ("", "#"):
-        url = _url("face_auth:begin")
+    url = _url("face_auth:begin", kwargs={"purpose": purpose}) if purpose else _url("face_auth:begin")
+    url = url or _url("face_auth:begin", kwargs={"purpose": "upgrade"})
     return url + ("?again=1" if again else "")
 
 
-def build(user, acc):
-    types = set(verified_types(user))
-    apps = {a.document_type: a for a in KYCApplication.objects.filter(user=user).order_by("submitted_at")}
-    waiting = {t for t, a in apps.items() if a.status in ("pending", "under_review") and t not in types}
-    retry = {t for t, a in apps.items() if a.status in ("additional_info", "rejected") and t not in types}
-    have, wait = len(types & GOV), len(waiting & GOV)
+def _face(user, account):
+    if face_ok(user, account):
+        return "done", ""
+    last = FaceSession.objects.filter(user=user).exclude(status__in=("capturing", "expired")).first()
+    if last and last.status == "review":
+        return "review", ""
+    if last and last.status == "failed":
+        return "rejected", last.reason
+    return "todo", ""
 
-    sessions = FaceSession.objects.filter(user=user)
-    last = sessions.exclude(status__in=("capturing", "expired")).first()
-    if acc.face_verified_at or sessions.filter(status="passed").exists():
-        face, note = "done", ""
-    elif last and last.status == "review":
-        face, note = "review", ""
-    elif last and last.status == "failed":
-        face, note = "retry", last.reason
+
+def build_journey(user, account=None, types=None, apps=None):
+    account = account or Account.objects.get(user=user)
+    types = verified_types(user) if types is None else types
+    if apps is None:
+        apps = {a.document_type: a for a in KYCApplication.objects.filter(user=user).order_by("submitted_at")}
+
+    face_state, face_note = _face(user, account)
+    gov_apps = [a for t, a in apps.items() if t in GOV_IDS]
+    gov_app = max(gov_apps, key=lambda a: a.submitted_at) if gov_apps else None
+    id_state = _app_state(bool(set(types) & GOV_IDS), gov_app)
+    email_state = "done" if email_ok(user) else "todo"
+    bvn_state = _app_state("bvn" in types, apps.get("bvn"))
+    if address_ok(user):
+        address_state = "done"
     else:
-        face, note = "todo", ""
+        proof = AddressProof.objects.filter(user=user).order_by("-pk").first()
+        address_state = {"approved": "done", "pending": "review", "rejected": "rejected"}.get(
+            proof.status if proof else "", "todo")
+
     enrolled = bool(getattr(user, "face_enrollment", None))
+    steps = [_Attr(s) for s in [
+        {"n": 1, "key": "phone", "title": "Phone number", "hint": "Verified when you signed up.",
+         "state": "done", "url": "", "cta": ""},
+        {"n": 2, "key": "face", "title": "Face check",
+         "hint": face_note or "Three quick photos. It protects your money.",
+         "state": face_state, "url": _begin(None if enrolled else "signup"), "cta": "Start face check"},
+        {"n": 3, "key": "id", "title": "Government ID",
+         "hint": "NIN, passport or driver's licence.", "state": id_state, "url": "", "cta": ""},
+        {"n": 4, "key": "email", "title": "Email address", "hint": "We send you a code to confirm it.",
+         "state": email_state, "url": _url("accounts:email"), "cta": "Verify email"},
+        {"n": 5, "key": "bvn", "title": "Bank verification number (BVN)",
+         "hint": "11 digits. Opens after Tier 2.", "state": bvn_state, "url": "", "cta": ""},
+        {"n": 6, "key": "address", "title": "Proof of address",
+         "hint": "A recent utility bill. Opens after Tier 2.", "state": address_state,
+         "url": _url("accounts:address"), "cta": "Add proof of address"},
+    ]]
 
-    def idstate(done, waiting_n, retry_hit):
-        return "done" if done else "review" if waiting_n else "retry" if retry_hit else "todo"
-
-    idurl = _url("accounts:verify")
-
-    # The six steps. 1 to 4 open Tier 2 and the welcome gift. 5 and 6 (marked t3) open Tier 3.
-    steps = [{"title": "Phone number", "desc": "Verified when you signed up", "state": "done", "url": "", "cta": ""},
-             {"title": "Face check", "desc": "Three quick photos. It protects your money.", "state": face, "note": note,
-              "url": _begin(None if enrolled else "signup"), "cta": "Start face check", "face": True},
-             {"title": "Government ID", "desc": "NIN, passport or driver's licence", "cta": "Add your ID", "url": idurl,
-              "state": idstate(have >= 1, wait >= 1, bool(retry & GOV))}]
-    if getattr(settings, "KYC_EMAIL_REQUIRED", True):
-        steps.append({"title": "Email address", "desc": "We send you a code", "cta": "Verify email",
-                      "url": _url(["accounts:email_verify", "accounts:verify_email", "accounts:email"]),
-                      "state": "done" if user.email_verified_at else "todo"})
-    steps.append({"title": "Bank verification number (BVN)", "desc": "11 digits. Opens after Tier 2", "cta": "Add BVN",
-                  "url": idurl, "t3": True,
-                  "state": idstate("bvn" in types, "bvn" in waiting, "bvn" in retry)})
-    if getattr(settings, "KYC_ADDRESS_REQUIRED", True):
-        ap = AddressProof.objects.filter(user=user).order_by("-pk").first()
-        st = "todo" if ap is None else "done" if ap.status == "approved" else "retry" if ap.status == "rejected" else "review"
-        steps.append({"title": "Proof of address", "desc": "A recent utility bill. Opens after Tier 2",
-                      "cta": "Add proof of address", "state": st, "t3": True,
-                      "url": _url(["accounts:address", "accounts:address_proof", "accounts:address_submit"], "/accounts/address/")})
-
-    tier2 = acc.kyc_tier >= 1
+    tier2 = account.kyc_tier >= 1
     for s in steps:
-        waiting_on_face = s["state"] in ("todo", "retry") and not s.get("face") and face != "done"
-        waiting_on_tier2 = bool(s.get("t3")) and s["state"] in ("todo", "retry") and not tier2
-        s["locked"] = waiting_on_face or waiting_on_tier2
-        s["label"] = LABELS["locked"] if s["locked"] else LABELS[s["state"]]
-    nxt = next((s for s in steps if s["state"] in ("todo", "retry") and not s["locked"]), None)
-    done = sum(s["state"] == "done" for s in steps)
+        open_step = s["state"] in ACTIONABLE
+        needs_face = s["key"] in ("id", "email") and face_state != "done"
+        needs_tier2 = s["key"] in ("bvn", "address") and not tier2
+        s["locked"] = open_step and (needs_face or needs_tier2)
+        s["current"] = False
+        s["note"] = face_note if s["key"] == "face" else ""
+        if s["locked"] and needs_face:
+            s["hint"] = "Do the face check first. " + s["hint"]
+    current = next((s for s in steps if s["state"] in ACTIONABLE and not s["locked"]), None)
+    if current:
+        current["current"] = True
 
-    again = None
-    pending = [apps[t] for t in waiting & GOV]
-    if pending and face == "done":
+    again = ""
+    if id_state == "review" and face_state == "done":
+        pending = [a for t, a in apps.items() if t in GOV_IDS and a.status in ("pending", "under_review")]
         try:
             from face_auth.service import face_matches_id
-            if not face_matches_id(user, since=max(a.submitted_at for a in pending)):
+            if pending and not face_matches_id(user, since=max(a.submitted_at for a in pending)):
                 again = _begin("upgrade", again=True)
         except Exception:
-            again = None
-    return steps, nxt, done, again
+            again = ""
+
+    return _Attr(
+        steps=steps, current=current, total=len(steps),
+        in_review=next((s for s in steps if s["state"] == "review"), None),
+        done_count=sum(1 for s in steps if s["state"] == "done"),
+        tier=account.tier,
+        to_tier2=0 if tier2 else sum(1 for s in steps[1:4] if s["state"] != "done"),
+        waiting_review=id_state == "review", again=again,
+    )
 
 
 @login_required
 def verify_hub(request):
-    acc = get_object_or_404(Account, user=request.user)
-    steps, nxt, done, again = build(request.user, acc)
-    pct = int(done / len(steps) * 100)
-    given = WelcomeBonus.objects.filter(user=request.user).exists()
+    account = get_object_or_404(Account, user=request.user)
+    given = WelcomeBonus.objects.filter(user=request.user).first()
     return render(request, "accounts/verify_hub.html", {
-        "acc": acc, "steps": steps, "next": nxt, "done": done, "total": len(steps), "pct": pct,
-        "ring": round(RING * (1 - pct / 100), 1), "again": again,
-        "gift_step": sum(1 for s in steps if not s.get("t3")),
-        "bonus": None if given else bonus_amount()})
+        "journey": build_journey(request.user, account),
+        "bonus_given": given,
+        "bonus_amount": None if given else bonus_amount(),
+    })

@@ -92,7 +92,7 @@
     <p class="jr-line"><b>You are on Tier {{ journey.tier }}.</b>
       {% if journey.current %}Next: {{ journey.current.title|lower }}.{% else %}Every step is done.{% endif %}</p>
     {% if journey.tier < 2 and journey.to_tier2 %}
-      <p class="jr-gold">{{ journey.to_tier2 }} step{{ journey.to_tier2|pluralize }} to Tier 2{% if bonus_amount %} and your ₦{{ bonus_amount|floatformat:0 }} welcome gift{% endif %}</p>
+      <p class="jr-gold">{{ journey.to_tier2 }} step{{ journey.to_tier2|pluralize }} to Tier 2{% if bonus_amount %} and your ₦{{ bonus_amount|floatformat:"0g" }} welcome gift{% endif %}</p>
     {% endif %}
   </div>
 
@@ -185,12 +185,12 @@
         <div>
           {% if bonus_given %}
             <h2>Tier 2 unlocked</h2>
-            <p>Your ₦{{ bonus_given.amount|floatformat:0 }} welcome gift was added on {{ bonus_given.granted_at|date:"d M Y" }}.</p>
+            <p>Your ₦{{ bonus_given.amount|floatformat:"0g" }} welcome gift was added on {{ bonus_given.granted_at|date:"d M Y" }}.</p>
           {% elif journey.tier >= 2 %}
             <h2>Tier 2 unlocked</h2>
-            <p>{% if bonus_amount %}Your ₦{{ bonus_amount|floatformat:0 }} welcome gift is being added to your account.{% else %}You now have higher limits, cash withdrawals and cards.{% endif %}</p>
+            <p>{% if bonus_amount %}Your ₦{{ bonus_amount|floatformat:"0g" }} welcome gift is being added to your account.{% else %}You now have higher limits, cash withdrawals and cards.{% endif %}</p>
           {% else %}
-            <h2>Tier 2{% if bonus_amount %} and a ₦{{ bonus_amount|floatformat:0 }} gift{% endif %}</h2>
+            <h2>Tier 2{% if bonus_amount %} and a ₦{{ bonus_amount|floatformat:"0g" }} gift{% endif %}</h2>
             <p>{% if journey.waiting_review %}Your ID is with a reviewer. This opens as soon as they approve it.{% elif bonus_amount %}Finish steps 2 to 4 and the gift lands in your account.{% else %}Finish steps 2 to 4 for higher limits and cash withdrawals.{% endif %}</p>
           {% endif %}
         </div>

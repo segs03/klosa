@@ -1,65 +1,172 @@
 {% extends 'base.html' %}
-{% block title %}Verification - Klosa Bank{% endblock %}
+{% block title %}Your verification - Klosa Bank{% endblock %}
 {% block content %}
 {% include "biller/_style.html" %}
 <style>
-  .vh-top{display:flex;align-items:center;gap:18px;padding:18px;border-radius:24px;background:linear-gradient(150deg,#0F3A82,#061B3D);border:1px solid rgba(0,229,255,.25);box-shadow:0 14px 34px rgba(0,0,0,.3)}
-  .vh-ring{flex:none;width:86px;height:86px;transform:rotate(-90deg)}
-  .vh-ring circle{fill:none;stroke-width:8;stroke-linecap:round}
-  .vh-ring .bg{stroke:rgba(255,255,255,.12)}
-  .vh-ring .fg{stroke:#00E5FF;stroke-dasharray:213.6;stroke-dashoffset:213.6;animation:vhRing 1.2s .3s cubic-bezier(.3,.9,.3,1) forwards}
-  .vh-pct{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:20px}
-  .vh-top small{display:block;color:#9FB6E0;font-size:13px}.vh-top b{display:block;font-size:19px;margin:2px 0}
-  .vh-next{margin:14px 0;padding:16px;border-radius:20px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.35);animation:blUp .5s .25s both}
-  .vh-next b{display:block;font-size:17px}.vh-next small{color:#C8F7FF}
-  .vh-steps{list-style:none;margin:8px 0 0;padding:0}
-  .vh-step{position:relative;display:flex;gap:14px;align-items:flex-start;padding:0 0 18px;animation:blUp .5s calc(var(--d,0)*80ms + 300ms) cubic-bezier(.2,.8,.2,1) both}
-  .vh-step::before{content:"";position:absolute;left:19px;top:40px;bottom:0;width:2px;background:rgba(255,255,255,.12)}
-  .vh-step:last-child::before{display:none}.vh-step.done::before{background:#35E0A1}
-  .vh-dot{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2)}
-  .vh-step.done .vh-dot{background:#35E0A1;border-color:#35E0A1;color:#061B3D}
-  .vh-step.review .vh-dot{background:rgba(255,209,102,.18);border-color:#FFD166;color:#FFD166}
-  .vh-step.retry .vh-dot{border-color:#FF8A8A;color:#FF8A8A}
-  .vh-dot svg{width:20px;height:20px;fill:none;stroke:#061B3D;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:blTick .5s .9s ease forwards}
-  .vh-body{flex:1;min-width:0}.vh-body b{display:block;font-size:16px}.vh-body small{display:block;color:#9FB6E0;font-size:13px;margin-top:2px}
-  .vh-body em{display:block;font-style:normal;color:#FFB3B3;font-size:13px;margin-top:4px}
-  .vh-step.locked{opacity:.5}
-  .vh-go{display:inline-block;margin-top:8px;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;color:#061B3D;background:#00E5FF}
-  .vh-chip{flex:none;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:#9FB6E0}
-  .vh-step.done .vh-chip{background:rgba(53,224,161,.16);color:#35E0A1}.vh-step.review .vh-chip{background:rgba(255,209,102,.16);color:#FFD166}
-  @keyframes vhRing{to{stroke-dashoffset:{{ ring }}}}
-  @media (prefers-reduced-motion:reduce){.vh-ring .fg{animation:none;stroke-dashoffset:{{ ring }}}}
+  .jr{--ink:#EAF1FF;--mute:#9FB6E0;--line:#2A4A82;--cyan:#00E5FF;--ok:#35E0A1;--warn:#FFD166;--bad:#FF8A8A;--gold:#FFC857;--panel:rgba(6,27,61,.78)}
+  .jr :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+
+  /* the progress bar: six segments, a gold post after the 4th (Tier 2) and the 6th (Tier 3) */
+  .jr-top{margin:6px 0 22px}
+  .jr-bar{display:flex;gap:5px}
+  .jr-seg{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(42,74,130,.55);overflow:visible}
+  .jr-seg::before{content:"";position:absolute;inset:0;border-radius:4px;background:var(--ok);transform:scaleX(0);transform-origin:left}
+  .jr-seg.done::before{animation:jr-fill .45s ease-out forwards;animation-delay:calc(var(--i)*.16s + .1s)}
+  .jr-seg.review::before{background:repeating-linear-gradient(135deg,var(--warn) 0 5px,rgba(255,209,102,.35) 5px 10px);transform:scaleX(1)}
+  .jr-seg:nth-child(4)::after,.jr-seg:nth-child(6)::after{content:"";position:absolute;right:-4px;top:-5px;bottom:-5px;width:3px;border-radius:2px;background:var(--gold)}
+  .jr-line{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}
+  .jr-line b{font-weight:700}
+  .jr-gold{margin:4px 0 0;font-size:14px;color:var(--gold)}
+
+  /* the route */
+  .jr-route{list-style:none;margin:0;padding:0}
+  .jr-step,.jr-gate{position:relative;padding:0 0 24px 54px}
+  .jr-node{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:#061B3D;color:var(--mute);font-weight:700;font-size:15px}
+  .jr-node svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .jr-step::before,.jr-gate::before{content:"";position:absolute;left:17px;top:42px;bottom:4px;width:2px;background:repeating-linear-gradient(to bottom,var(--line) 0 4px,transparent 4px 9px)}
+  .jr-gate:last-child::before{display:none}
+  .jr-step.done::before{background:var(--ok);transform-origin:top;animation:jr-draw .5s ease-out both;animation-delay:calc(var(--i)*.16s + .15s)}
+  .jr-gate.reached::before{background:var(--gold);transform-origin:top;animation:jr-draw .5s ease-out both;animation-delay:calc(var(--i)*.16s + .15s)}
+  .jr-step.done .jr-node{border-color:var(--ok);color:var(--ok)}
+  .jr-step.done .jr-node path{stroke-dasharray:24;stroke-dashoffset:24;animation:jr-tick .35s ease-out forwards;animation-delay:calc(var(--i)*.16s)}
+  .jr-step.review .jr-node{border-color:var(--warn);color:var(--warn)}
+  .jr-step.is-current .jr-node{border-color:var(--cyan);color:var(--cyan);animation:jr-ping 2.4s ease-out infinite}
+  .jr-step.more .jr-node,.jr-step.rejected .jr-node,.jr-step.retry .jr-node{border-color:var(--bad);color:var(--bad)}
+  .jr-step.is-locked{opacity:.5}
+
+  .jr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+  .jr-row h2{margin:0;font-size:17px;line-height:1.3;font-weight:650;color:var(--ink)}
+  .jr-chip{flex:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(42,74,130,.5);color:var(--mute)}
+  .done .jr-chip{background:rgba(53,224,161,.14);color:var(--ok)}
+  .review .jr-chip{background:rgba(255,209,102,.14);color:var(--warn)}
+  .more .jr-chip,.rejected .jr-chip,.retry .jr-chip{background:rgba(255,138,138,.14);color:var(--bad)}
+  .is-current .jr-chip{background:rgba(0,229,255,.14);color:var(--cyan)}
+  .jr-hint{margin:2px 0 0;font-size:14px;line-height:1.55;color:var(--mute);max-width:46ch}
+  .done .jr-hint{display:none}
+  .jr-wait{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--warn)}
+
+  .jr-panel{margin-top:14px;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+  .jr-panel>p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#C8D6F2}
+  .jr-panel .bl-btn{display:block;text-align:center;text-decoration:none}
+  .jr-panel .bl-sec{margin-bottom:14px}
+  .jr-fact{margin:10px 0 0;font-size:14px;color:#C8D6F2;line-height:1.6}
+  .jr-fact b{color:var(--ink)}
+
+  /* the checkpoints */
+  .jr-gate .jr-node{border-color:var(--gold);color:var(--gold)}
+  .jr-gate.reached .jr-node{background:var(--gold);color:#061B3D}
+  .jr-ticket{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:20px 20px 20px 6px;border:1px solid rgba(255,200,87,.5);background:linear-gradient(135deg,rgba(255,200,87,.14),rgba(255,200,87,.03))}
+  .jr-ticket h2{margin:0;font-size:17px;font-weight:650;color:var(--gold)}
+  .jr-ticket p{margin:3px 0 0;font-size:14px;line-height:1.5;color:#E9DDB8}
+  .jr-giftsvg{flex:none;width:46px;height:46px;fill:rgba(255,200,87,.14);stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .jr-lid{transform-box:fill-box;transform-origin:0 100%;transition:transform .8s cubic-bezier(.34,1.56,.64,1)}
+  .jr-gift.is-open .jr-lid{transform:translate(2px,-8px) rotate(-13deg)}
+  .jr-gift.is-open .jr-giftsvg{fill:rgba(255,200,87,.3)}
+
+  @keyframes jr-fill{to{transform:scaleX(1)}}
+  @keyframes jr-draw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes jr-tick{to{stroke-dashoffset:0}}
+  @keyframes jr-ping{0%{box-shadow:0 0 0 0 rgba(0,229,255,.55)}70%,100%{box-shadow:0 0 0 12px rgba(0,229,255,0)}}
+  @media (prefers-reduced-motion:reduce){
+    .jr *,.jr *::before,.jr *::after{animation:none!important;transition:none!important}
+    .jr-seg.done::before{transform:scaleX(1)}
+    .jr-step.done .jr-node path{stroke-dashoffset:0}
+  }
 </style>
-<section class="bl">
-  <header class="bl-head" data-r style="--d:0">
+<section class="bl jr">
+  <header class="bl-head">
     <a class="bl-back" href="{% url 'accounts:home' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div><h1>Verification</h1><p>Tier {{ acc.tier }} account</p></div>
+    <div><h1>Your verification</h1><p>{{ journey.done_count }} of {{ journey.total }} steps done</p></div>
   </header>
-  <div class="vh-top" data-r style="--d:1">
-    <div style="position:relative">
-      <svg class="vh-ring" viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle class="fg" cx="40" cy="40" r="34"/></svg>
-      <span class="vh-pct">{{ pct }}%</span>
+
+  <div class="jr-top">
+    <div class="jr-bar" role="img" aria-label="{{ journey.done_count }} of {{ journey.total }} steps done">
+      {% for s in journey.steps %}<i class="jr-seg {{ s.state }}" style="--i:{{ forloop.counter0 }}"></i>{% endfor %}
     </div>
-    <div><small>Your progress</small><b>{{ done }} of {{ total }} steps done</b>
-      {% if bonus %}<small>Finish the first {{ gift_step }} steps to get a ₦{{ bonus|floatformat:0 }} welcome gift.</small>{% elif acc.kyc_tier == 1 %}<small>Add your BVN and address to reach Tier 3.</small>{% endif %}</div>
+    <p class="jr-line"><b>You are on Tier {{ journey.tier }}.</b>
+      {% if journey.current %}Next: {{ journey.current.title|lower }}.{% elif journey.in_review %}{{ journey.in_review.title }} is in review.{% else %}Every step is done.{% endif %}</p>
+    {% if journey.tier < 2 and journey.to_tier2 %}
+      <p class="jr-gold">{{ journey.to_tier2 }} step{{ journey.to_tier2|pluralize }} to Tier 2{% if bonus_amount %} and your ₦{{ bonus_amount|floatformat:"0g" }} welcome gift{% endif %}</p>
+    {% endif %}
   </div>
 
-  {% if again %}<div class="vh-next"><b>Repeat your face check</b><small>You sent a new ID. A quick check lets staff compare it with your face.</small>
-    <a class="vh-go" href="{{ again }}">Do it now</a></div>
-  {% elif next %}<div class="vh-next"><b>Next: {{ next.title }}</b><small>{{ next.desc }}</small>
-    <a class="vh-go" href="{{ next.url }}">{{ next.cta }}</a></div>
-  {% elif done == total %}<div class="vh-next"><b>Everything is done</b><small>Check your tier to unlock the highest limits.</small>
-    <form method="post" action="{% url 'accounts:recheck' %}">{% csrf_token %}<button class="vh-go" style="border:0" type="submit">Check my tier</button></form></div>{% endif %}
+  <ol class="jr-route">
+  {% for s in journey.steps %}
+    <li class="jr-step {{ s.state }}{% if s.current %} is-current{% endif %}{% if s.locked %} is-locked{% endif %}" style="--i:{{ forloop.counter0 }}" data-n="{{ s.n }}">
+      <span class="jr-node" aria-hidden="true">
+        {% if s.state == "done" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+        {% elif s.locked %}<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        {% else %}{{ s.n }}{% endif %}
+      </span>
+      <div class="jr-body">
+        <div class="jr-row"><h2>{{ s.title }}</h2>
+          <span class="jr-chip">{% if s.state == "done" %}Done{% elif s.state == "review" %}In review{% elif s.state == "more" %}More info needed{% elif s.state == "rejected" %}Not accepted{% elif s.state == "retry" %}Try again{% elif s.current %}Your turn{% else %}Locked{% endif %}</span></div>
+        <p class="jr-hint">{{ s.hint }}</p>
+        {% if s.key == "id" and s.state == "review" %}<p class="jr-wait">A person at Klosa is checking your ID against your face check. You can carry on with the next step while you wait.</p>{% endif %}
+        {% if s.key == "bvn" and s.state == "done" and bvn_result %}
+          <p class="jr-fact"><b>{{ bvn_result.name }}</b>, born {{ bvn_result.dob }}</p>
+        {% endif %}
 
-  <ol class="vh-steps">
-  {% for s in steps %}
-    <li class="vh-step {{ s.state }}{% if s.locked %} locked{% endif %}" style="--d:{{ forloop.counter }}">
-      <span class="vh-dot">{% if s.state == 'done' %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
-      <div class="vh-body"><b>{{ s.title }}</b><small>{{ s.desc }}</small>{% if s.note %}<em>{{ s.note }}</em>{% endif %}
-        {% if s.url and not s.locked and s.state != 'done' and s.state != 'review' and s.cta %}<a class="vh-go" href="{{ s.url }}">{{ s.cta }}</a>{% endif %}</div>
-      <span class="vh-chip">{{ s.label }}</span>
+        {% if s.current %}
+        <div class="jr-panel">
+          {% if s.note %}<p class="bl-msg" style="background:rgba(255,138,138,.14);color:#FFB3B3" role="alert">{{ s.note }}</p>{% endif %}
+          <a class="bl-btn" href="{{ s.url }}">{{ s.cta }}</a>
+        </div>
+        {% endif %}
+      </div>
     </li>
+
+    {% if s.n == 4 %}
+    <li class="jr-gate{% if journey.tier >= 2 %} reached{% endif %}" style="--i:4">
+      <span class="jr-node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 5h10l-2 3.5L17 12H7"/></svg></span>
+      <div class="jr-ticket jr-gift" id="jrGift"{% if bonus_given %} data-open="1"{% endif %}>
+        <svg class="jr-giftsvg" viewBox="0 0 48 48" aria-hidden="true">
+          <g class="jr-lid"><rect x="6" y="15" width="36" height="9" rx="2"/><path d="M24 15v9"/><path d="M24 15c-4-8-12-6-9-1 1 2 6 1 9 1zM24 15c4-8 12-6 9-1-1 2-6 1-9 1z"/></g>
+          <rect x="9" y="24" width="30" height="19" rx="2"/><path d="M24 24v19"/>
+        </svg>
+        <div>
+          {% if bonus_given %}
+            <h2>Tier 2 unlocked</h2>
+            <p>Your ₦{{ bonus_given.amount|floatformat:"0g" }} welcome gift was added on {{ bonus_given.granted_at|date:"d M Y" }}.</p>
+          {% elif journey.tier >= 2 %}
+            <h2>Tier 2 unlocked</h2>
+            <p>{% if bonus_amount %}Your ₦{{ bonus_amount|floatformat:"0g" }} welcome gift is being added to your account.{% else %}You now have higher limits, cash withdrawals and cards.{% endif %}</p>
+          {% else %}
+            <h2>Tier 2{% if bonus_amount %} and a ₦{{ bonus_amount|floatformat:"0g" }} gift{% endif %}</h2>
+            <p>{% if journey.waiting_review %}Your ID is with a reviewer. This opens as soon as they approve it.{% elif bonus_amount %}Finish steps 2 to 4 and the gift lands in your account.{% else %}Finish steps 2 to 4 for higher limits and cash withdrawals.{% endif %}</p>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+    {% endif %}
+
+    {% if s.n == 6 %}
+    <li class="jr-gate{% if journey.tier >= 3 %} reached{% endif %}" style="--i:6">
+      <span class="jr-node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 5h10l-2 3.5L17 12H7"/></svg></span>
+      <div class="jr-ticket"><div>
+        {% if journey.tier >= 3 %}<h2>Tier 3 unlocked</h2><p>You are fully verified, with the highest limits.</p>
+        {% else %}<h2>Tier 3</h2><p>Add your BVN and your address for the highest limits.</p>{% endif %}
+      </div></div>
+    </li>
+    {% endif %}
   {% endfor %}
   </ol>
+
+  <script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cur = document.querySelector(".jr-step.is-current");
+  if (cur && Number(cur.dataset.n) > 2) {
+    setTimeout(() => cur.scrollIntoView({block: "center", behavior: reduce ? "auto" : "smooth"}), 900);
+  }
+  const gift = document.getElementById("jrGift");
+  if (gift && gift.dataset.open === "1") {
+    let seen = false;
+    try { seen = localStorage.getItem("klosa_gift_seen") === "1"; } catch (e) {}
+    if (seen || reduce) gift.classList.add("is-open");
+    else setTimeout(() => { gift.classList.add("is-open"); try { localStorage.setItem("klosa_gift_seen", "1"); } catch (e) {} }, 1300);
+  }
+})();
+</script>
 </section>
 {% endblock %}

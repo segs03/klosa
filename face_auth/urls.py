@@ -14,4 +14,5 @@ urlpatterns = [
     path("staff/<int:pk>/", views.review, name="review"),
     path("staff/<int:pk>/<int:step>/image/", views.image, name="image"),
     path("status/", views.status, name="status"),
+    path("diagnose/", views.diagnose, name="diagnose"),
 ]
