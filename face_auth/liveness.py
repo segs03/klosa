@@ -45,8 +45,8 @@ def mode():
     value = str(getattr(settings, "FACE_LIVENESS_MODE", "off")).strip().lower()
     if value in ("off", "log", "enforce"):
         return value
-    log.error("FACE_LIVENESS_MODE=%r is not valid. Using 'log'.", value)
-    return "log"
+    log.error("FACE_LIVENESS_MODE=%r is not valid. Using 'enforce' (fail closed).", value)
+    return "enforce"
 
 
 # ------------------------------------------------------------------ storing the burst

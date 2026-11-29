@@ -82,7 +82,7 @@ class ModeTests(SimpleTestCase):
         with override_settings(FACE_LIVENESS_MODE=" Enforce "):
             self.assertEqual(liveness.mode(), "enforce")
         with override_settings(FACE_LIVENESS_MODE="enforced"):
-            self.assertEqual(liveness.mode(), "log")                              # a typo must not switch it off
+            self.assertEqual(liveness.mode(), "enforce")                              # a typo must not switch it off
 
 
 class BurstStorageTests(SimpleTestCase):

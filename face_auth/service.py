@@ -229,10 +229,14 @@ def finish(pk):
     mode = MODES[s.purpose]
     if mode == "auto" and enrolled is None:
         mode = "review"                                    # older account with no template: a person checks
+    burst_names = [n for f in s.frames.all() for n in (f.burst or [])]
 
     def close(status, by, score=None, reason=""):
         s.status, s.decided_by, s.score, s.reason, s.decided_at = status, by, score, reason[:300], timezone.now()
         s.save(update_fields=["status", "decided_by", "score", "reason", "decided_at"])
+        if burst_names:        # the liveness burst is only needed for the check itself: never keep it
+            FaceFrame.objects.filter(session=s).update(burst=[])
+            transaction.on_commit(lambda: liveness.delete_burst(storage, burst_names))
         return s
 
     def unavailable():

@@ -46,5 +46,14 @@ def after_pass(check_pk):
 @receiver(post_save, sender="accounts.Account")
 def account_saved(sender, instance, **kwargs):
     if instance.closed_at:
-        from .face_templates import delete_for_user
-        delete_for_user(instance.user_id)
+        try:                                                  # the live face data: no biometrics for a closed account
+            from .models import FaceEnrollment, FaceDuplicate
+            FaceEnrollment.objects.filter(user_id=instance.user_id).delete()
+            FaceDuplicate.objects.filter(user_id=instance.user_id).delete()
+        except Exception:
+            log.exception("Could not remove face data for closed user %s", instance.user_id)
+        try:
+            from .face_templates import delete_for_user
+            delete_for_user(instance.user_id)
+        except Exception:                                     # the older FaceTemplate system may be gone
+            log.debug("No older face templates to remove for user %s", instance.user_id)
