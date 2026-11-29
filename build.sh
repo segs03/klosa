@@ -5,7 +5,7 @@ set -o errexit
 pip install -r requirements.txt
 
 # Klosa's own face-check models. If this fails the site still works: face checks go to staff review.
-python tools/fetch_face_models.py
+python scripts/fetch_face_models.py
 python manage.py face_selfcheck || true     # prints the engine check into the build log
 
 mkdir -p models
