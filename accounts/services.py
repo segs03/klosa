@@ -1,3 +1,4 @@
+import os
 import secrets
 import logging
 
@@ -64,14 +65,46 @@ def create_customer_account(user):
 
 
 # ----------------------------------------------------------- messages
+def _sms_setting(name, default=""):
+    """A setting, or the environment variable of the same name. Both are off unless you turn them on."""
+    value = getattr(settings, name, None)
+    return os.environ.get(name, default) if value is None else value
+
+
+def _test_numbers():
+    raw = _sms_setting("SMS_TEST_NUMBERS", "")
+    items = raw.split(",") if isinstance(raw, str) else raw
+    return {str(n).strip().replace(" ", "") for n in items if str(n).strip()}
+
+
+def _sms_fallback_on():
+    return str(_sms_setting("SMS_LOG_FALLBACK", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _log_sms(phone, text, why):
+    # print() goes straight to stdout, so it shows in the Render log whatever the logging setup is.
+    print(f"[SMS NOT SENT: {why}] to {phone}: {text}", flush=True)
+    log.warning("SMS to %s was written to the log instead of being sent (%s).", phone, why)
+
+
 def deliver_sms(phone, text):
+    """TESTING AID: with SMS_TEST_NUMBERS or SMS_LOG_FALLBACK set (environment variables), the message,
+    including the code, is written to the server log. Never leave either set once real customers use the app."""
     backend = getattr(settings, "SMS_BACKEND", "console")
     if backend == "console":
         print(f"[SMS to {phone}] {text}")
         if settings.DEBUG:
             cache.set(f"devsms:{phone}", text, 900)        # so the verify page can show it
         return
-    import_string(backend)(phone, text)                    # your provider's send function
+    if str(phone).strip().replace(" ", "") in _test_numbers():
+        _log_sms(phone, text, "test number")               # never sent to the provider
+        return
+    try:
+        import_string(backend)(phone, text)                # your provider's send function
+    except Exception as error:
+        if not _sms_fallback_on():
+            raise
+        _log_sms(phone, text, f"provider failed: {error.__class__.__name__}")
 
 
 def notify(user, text):
