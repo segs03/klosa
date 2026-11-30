@@ -11,6 +11,7 @@ staticfiles/
 private_media/
 models/
 *.bak
+env_render.txt
 
 
 # Environment variables
