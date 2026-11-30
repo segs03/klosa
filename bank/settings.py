@@ -507,16 +507,7 @@ DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL",
     "Klosa Bank <no-reply@yourdomain.com>",
 )
-"""
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND",
-    (
-        "django.core.mail.backends.console.EmailBackend"
-        if DEBUG
-        else "django.core.mail.backends.smtp.EmailBackend"
-    ),
-)
-"""
+
 
 EMAIL_HOST = env("EMAIL_HOST")
 

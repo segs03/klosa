@@ -87,9 +87,16 @@ def _log_sms(phone, text, why):
     log.warning("SMS to %s was written to the log instead of being sent (%s).", phone, why)
 
 
+    # Keep your existing function below.
 def deliver_sms(phone, text):
     """TESTING AID: with SMS_TEST_NUMBERS or SMS_LOG_FALLBACK set (environment variables), the message,
     including the code, is written to the server log. Never leave either set once real customers use the app."""
+    print("[SMS DEBUG] deliver_sms called", flush=True)
+    print(
+        f"[SMS DEBUG] backend={getattr(settings, 'SMS_BACKEND', 'console')}",
+        flush=True,
+    )
+
     backend = getattr(settings, "SMS_BACKEND", "console")
     if backend == "console":
         print(f"[SMS to {phone}] {text}")
