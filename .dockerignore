@@ -1,0 +1,9 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+staticfiles
+media
+*.zip
+*_dump*.txt
