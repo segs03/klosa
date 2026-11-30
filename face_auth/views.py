@@ -19,6 +19,22 @@ from django.conf import settings
 
 User = get_user_model()
 PENDING_TTL = 600
+COPY = {
+    "signup": {"title": "Set up face check", "sub": "Protects your account and your money",
+               "step3": "We keep a secure face template so we can recognise you later"},
+    "upgrade": {"title": "Confirm your identity", "sub": "Needed to unlock higher limits",
+                "step3": "A team member compares your photos with your ID"},
+    "login": {"title": "Confirm it is you", "sub": "One extra step to sign in",
+              "step3": "We match your face with the one on your account"},
+    "ip_change": {"title": "New network detected", "sub": "Let us check it is really you",
+                  "step3": "We match your face with the one on your account"},
+    "password_reset": {"title": "Reset your password", "sub": "Confirm it is you first",
+                       "step3": "We match your face with the one on your account"},
+    "phone_change": {"title": "Change your phone number", "sub": "Confirm it is you first",
+                     "step3": "We match your face with the one on your account"},
+    "recovery": {"title": "Recover your account", "sub": "We need to be sure it is you",
+                 "step3": "A team member reviews your photos before access returns"},
+}
 
 
 def _actor(request):
@@ -34,7 +50,10 @@ def begin(request, purpose=None):
     user, pending = _actor(request)
     if not user:
         return redirect("accounts:login")
-    purpose = pending["purpose"] if pending else (purpose or "upgrade")
+    if pending:
+        purpose = pending["purpose"]
+    else:
+        purpose = purpose or ("upgrade" if FaceEnrollment.objects.filter(user=user).exists() else "signup")
     if purpose not in ("signup", "upgrade") and not pending:
         raise PermissionDenied
     if request.method == "GET" and not pending and not request.GET.get("again"):
@@ -54,7 +73,7 @@ def begin(request, purpose=None):
             else:
                 request.session["face"] = {"id": s.pk, "nonce": nonce}
                 return redirect("face_auth:capture")
-    return render(request, "face_auth/start.html", {"purpose": purpose})
+    return render(request, "face_auth/start.html", {"purpose": purpose, "copy": COPY.get(purpose, COPY["upgrade"])})
 
 
 def capture(request):

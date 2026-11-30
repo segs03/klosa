@@ -10,6 +10,10 @@ from django.utils import timezone
 from accounts.models import Account, AddressProof, KYCApplication, VerifiedDocument, WelcomeBonus
 from face_auth.models import FaceEnrollment, FaceSession
 
+from face_auth import vault
+
+
+
 User = get_user_model()
 RULES = dict(KYC_EMAIL_REQUIRED=True, KYC_ADDRESS_REQUIRED=True, KYC_FACE_REQUIRED=True,
              KYC_BVN_REQUIRED_FOR_TIER3=True)
@@ -148,3 +152,36 @@ class HubTests(TestCase):
     def test_the_form_page_needs_the_face_check_first(self):
         r = self.c.get(reverse("accounts:verify"))
         self.assertContains(r, "face check first")
+        
+        
+
+
+
+class FaceStartPageTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("ann", password="pass12345")
+        Account.objects.create(user=self.u, account_number="1000000001")
+        self.c = Client()
+        self.c.login(username="ann", password="pass12345")
+
+    def test_a_new_customer_gets_the_signup_check_and_text(self):
+        r = self.c.get(reverse("face_auth:begin"))
+        self.assertContains(r, "secure face template so we can recognise you")
+        self.assertNotContains(r, "compares your photos with your ID")
+
+    def test_a_customer_with_a_stored_face_gets_the_id_comparison_text(self):
+        FaceEnrollment.objects.create(user=self.u, template_enc=vault.seal(b"t"))
+        r = self.c.get(reverse("face_auth:begin"))
+        self.assertContains(r, "compares your photos with your ID")
+
+    def test_a_new_customer_with_no_id_can_start_the_face_check(self):
+        r = self.c.post(reverse("face_auth:begin"), {"consent": "on"})
+        self.assertRedirects(r, reverse("face_auth:capture"), fetch_redirect_response=False)
+        self.assertEqual(FaceSession.objects.get().purpose, "signup")
+
+    def test_the_check_needs_consent(self):
+        self.c.post(reverse("face_auth:begin"), {})
+        self.assertFalse(FaceSession.objects.exists())
+
+    def test_the_page_needs_a_login(self):
+        self.assertEqual(Client().get(reverse("face_auth:begin")).status_code, 302)

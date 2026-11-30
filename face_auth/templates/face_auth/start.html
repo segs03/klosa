@@ -2,28 +2,94 @@
 {% block title %}Face check - Klosa Bank{% endblock %}
 {% block content %}
 {% include "biller/_style.html" %}
+<style>
+  .fs-hero{display:grid;place-items:center;margin:4px 0 18px;text-align:center}
+  .fs-face{position:relative;width:176px;height:176px;margin-bottom:12px}
+  .fs-face svg{width:100%;height:100%;overflow:visible}
+  .fs-glow{fill:rgba(0,229,255,.12);transform-origin:center;transform-box:fill-box;animation:fsPulse 3s ease-in-out infinite}
+  .fs-ring{fill:none;stroke:#00E5FF;stroke-width:3;stroke-linecap:round;stroke-dasharray:8 10;transform-origin:center;transform-box:fill-box;animation:fsSpin 16s linear infinite}
+  .fs-ring2{fill:none;stroke:rgba(0,229,255,.28);stroke-width:2}
+  .fs-head{fill:rgba(15,58,130,.55);stroke:#5FF1FF;stroke-width:3}
+  .fs-eye{fill:#5FF1FF;transform-origin:center;transform-box:fill-box;animation:fsBlink 5s infinite}
+  .fs-mouth{fill:none;stroke:#5FF1FF;stroke-width:3;stroke-linecap:round}
+  .fs-scan{position:absolute;left:20%;right:20%;top:24%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#00E5FF,transparent);box-shadow:0 0 14px #00E5FF;animation:fsScan 2.8s ease-in-out infinite}
+  .fs-hero h2{margin:0;font-size:22px;text-transform:none;letter-spacing:0;color:#fff}
+  .fs-hero p{margin:4px 0 0;color:#9FB6E0;font-size:14px}
+  .fs-steps{list-style:none;margin:0;padding:0}
+  .fs-step{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;margin-bottom:10px;border-radius:18px;background:rgba(11,46,110,.55);border:1px solid rgba(255,255,255,.1);
+    animation:blUp .5s calc(var(--d,0)*90ms + 250ms) cubic-bezier(.2,.8,.2,1) both}
+  .fs-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;font-size:18px;color:#00E5FF;background:rgba(0,229,255,.13)}
+  .fs-step b{display:block;font-size:15px}.fs-step small{display:block;margin-top:2px;color:#9FB6E0;font-size:13px;line-height:1.4}
+  .fs-consent{display:flex;gap:14px;align-items:flex-start;padding:14px;margin:6px 0 4px;border-radius:18px;border:1px solid rgba(0,229,255,.28);background:rgba(0,229,255,.06);
+    cursor:pointer;transition:background .2s,border-color .2s;animation:blUp .5s .62s both}
+  .fs-consent:active{background:rgba(0,229,255,.12)}
+  .fs-consent input{position:absolute;opacity:0;pointer-events:none}
+  .fs-box{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-top:1px;border-radius:8px;border:2px solid #5FF1FF;transition:all .2s}
+  .fs-box svg{width:16px;height:16px;fill:none;stroke:#061B3D;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s .05s}
+  .fs-consent input:checked+.fs-box{background:#00E5FF;box-shadow:0 0 0 4px rgba(0,229,255,.2)}
+  .fs-consent input:checked+.fs-box svg{stroke-dashoffset:0}
+  .fs-consent input:focus-visible+.fs-box{outline:2px solid #fff;outline-offset:2px}
+  .fs-consent span.t{font-size:13.5px;line-height:1.5;color:#C8D6F2}
+  #fsGo{transition:opacity .25s,transform .12s,filter .25s}
+  #fsGo.off{opacity:.45;filter:saturate(.4);pointer-events:none}
+  .fs-note{margin:10px 0 0;text-align:center;font-size:12px;color:#7E9BD0;line-height:1.5}
+  @keyframes fsSpin{to{transform:rotate(360deg)}}
+  @keyframes fsPulse{0%,100%{transform:scale(.92);opacity:.6}50%{transform:scale(1.06);opacity:1}}
+  @keyframes fsScan{0%,100%{top:24%;opacity:0}12%,88%{opacity:1}50%{top:74%}}
+  @keyframes fsBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+  @media (prefers-reduced-motion:reduce){.fs-ring,.fs-glow,.fs-scan,.fs-eye{animation:none}}
+</style>
 <section class="bl">
   <header class="bl-head" data-r style="--d:0">
-    <a class="bl-back" href="{% url 'accounts:verify' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div><h1>Face check</h1><p>Prove it is really you</p></div>
+    <a class="bl-back" href="{% url 'accounts:verify_hub' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div><h1>Face check</h1><p>Takes about 20 seconds</p></div>
   </header>
-  {% if done %}
-    <div class="bl-hero"><div class="bl-badge completed"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><h1 style="margin:0">Your face is verified</h1></div>
-  {% elif last.status == "review" %}
-    <p class="bl-msg" role="status">We are comparing your photos with your ID. We will tell you the result.</p>
-  {% else %}
-    {% if last.status == "failed" %}<p class="bl-msg" style="background:rgba(255,138,138,.14);color:#FFB3B3" role="alert"><b>We could not verify your face.</b><br>{{ last.reason }}</p>{% endif %}
-    <div class="bl-sum" data-r style="--d:1">
-      <p><span>1</span><b>Sit in good light, face the camera</b></p>
-      <p><span>2</span><b>Follow 3 short prompts, such as smile or look up</b></p>
-      <p><span>3</span><b>A team member compares the photos with your ID</b></p>
+
+  <div class="fs-hero" data-r style="--d:1">
+    <div class="fs-face" aria-hidden="true">
+      <svg viewBox="0 0 160 160">
+        <circle class="fs-glow" cx="80" cy="80" r="62"/>
+        <circle class="fs-ring2" cx="80" cy="80" r="72"/>
+        <circle class="fs-ring" cx="80" cy="80" r="72"/>
+        <ellipse class="fs-head" cx="80" cy="82" rx="38" ry="46"/>
+        <circle class="fs-eye" cx="66" cy="74" r="4.5"/><circle class="fs-eye" cx="94" cy="74" r="4.5"/>
+        <path class="fs-mouth" d="M66 98 Q80 110 94 98"/>
+      </svg>
+      <span class="fs-scan"></span>
     </div>
-    <form method="post" style="margin-top:16px">{% csrf_token %}
-      <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px;color:#C8D6F2;line-height:1.4;margin-bottom:12px">
-        <input type="checkbox" name="consent" style="flex:none;width:22px;height:22px;accent-color:#00E5FF">
-        <span>I agree that Klosa takes photos of my face to confirm my identity, and keeps them for 30 days after the decision.</span></label>
-      <button class="bl-btn" type="submit">Start face check</button>
-    </form>
-  {% endif %}
+    <h2>{{ copy.title }}</h2>
+    <p>{{ copy.sub }}</p>
+  </div>
+
+  <ol class="fs-steps">
+    <li class="fs-step" style="--d:1"><span class="fs-ic"><i class="fa-solid fa-sun"></i></span>
+      <div><b>Find good light</b><small>Face the camera. Take off your cap, mask or sunglasses, and be alone in the frame.</small></div></li>
+    <li class="fs-step" style="--d:2"><span class="fs-ic"><i class="fa-solid fa-face-smile"></i></span>
+      <div><b>Follow 3 quick prompts</b><small>For example smile, look up or turn your head. They change every time.</small></div></li>
+    <li class="fs-step" style="--d:3"><span class="fs-ic"><i class="fa-solid fa-shield-halved"></i></span>
+      <div><b>Done</b><small>{{ copy.step3 }}</small></div></li>
+  </ol>
+
+  <form method="post" id="fsForm">{% csrf_token %}
+    <label class="fs-consent" for="fsConsent">
+      <input type="checkbox" id="fsConsent" name="consent">
+      <span class="fs-box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+      <span class="t">I agree that Klosa takes photos of my face to confirm my identity. The photos are deleted 30 days after the decision. A secure face template stays on my account while it is open.</span>
+    </label>
+    <button class="bl-btn off" type="submit" id="fsGo" data-r style="--d:5" aria-disabled="true">Start face check</button>
+  </form>
+  <p class="fs-note">We use your camera only during the check. Nothing is shared with other companies.</p>
 </section>
+<noscript><style>#fsGo.off{opacity:1;filter:none;pointer-events:auto}</style></noscript>
+<script>
+(() => {
+  const c = document.getElementById("fsConsent"), b = document.getElementById("fsGo");
+  const sync = () => { b.classList.toggle("off", !c.checked); b.setAttribute("aria-disabled", String(!c.checked)); };
+  c.addEventListener("change", sync); sync();
+  document.getElementById("fsForm").addEventListener("submit", (e) => {
+    if (!c.checked) { e.preventDefault(); return; }
+    setTimeout(() => { b.classList.add("off"); b.textContent = "Opening camera…"; }, 0);
+  });
+})();
+</script>
 {% endblock %}
