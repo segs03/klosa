@@ -12,6 +12,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN python tools/fetch_face_models.py
+RUN python scripts/fetch_face_models.py
 
 CMD ["bash", "start.sh"]
