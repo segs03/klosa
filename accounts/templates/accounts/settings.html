@@ -2,7 +2,7 @@
 
 <style>
   #settings-page { --navy:#061B3D; --card:#0B2E6E; --cyan:#00E5FF; --blue:#007BFF; --muted:#9FB6E0; --ok:#35E0A1; --warn:#FFD166; --err:#FF8A8A;
-    color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:14px 0 130px; box-sizing:border-box;
+    color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --nav-clear:110px; padding:14px 0 0; box-sizing:border-box;
  }
   #settings-page *, #settings-page *::before, #settings-page *::after { box-sizing:border-box; }
   #settings-page [data-r] { animation:stRise .55s calc(var(--d, 0) * 75ms) cubic-bezier(.2,.8,.2,1) both; }
@@ -102,6 +102,10 @@
     #settings-page *, #settings-page *::before, #settings-page *::after { animation:none !important; transition:none !important; }
   }
   
+  /* a real element at the end, so the last button can always scroll clear of the fixed bottom tabs.
+     (Bottom padding on a scrolling flex column is ignored by some browsers, which is why 130px did not help.) */
+#settings-page .st-end { flex:0 0 auto; height:calc(var(--nav-clear) + env(safe-area-inset-bottom, 0px) + 24px); }
+
   /* stop the parent's flex layout from squashing the cards */
 #settings-page > * { flex:0 0 auto; }
 #settings-page .st-me { flex:0 0 auto; min-height:max-content; }
@@ -113,7 +117,7 @@
 #settings-page .st-item.danger .st-txt b { color:#FFB3B3; }
 </style>
 
-<section class="settings-page tab-page" id="settings-page" style="margin-bottom: 50%">
+<section class="settings-page tab-page" id="settings-page">
 
   <header class="st-head" data-r style="--d:0">
     <a class="st-back" href="{% url 'accounts:home' %}" aria-label="Back">
@@ -178,7 +182,7 @@
   <div class="st-sec" data-r style="--d:3">
     <h4>Preferences</h4>
     <div class="st-list">
-      <a href="{% url 'notices:list' %}" class="st-item settings-item" aria-disabled="true">
+      <a href="{% url 'notices:list' %}" class="st-item settings-item">
         <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
         <span class="st-txt"><b>Notifications</b><small>Alerts for money in and out</small></span>
         {% if unread_count %}<span class="db-dot"></span>{% endif %}
@@ -205,20 +209,20 @@
         <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
     </div>
-    
-    
-    {% if request.user.investor_profile %}
-    <div class="st-sec" data-r style="--d:4">
-    <a class="..." href="{% url 'funding:my_deposits' %}">My investment</a>
-    <div class="st-list">
-      <div class="st-item settings-item" aria-disabled="true">
-        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg></span>
-        <span class="st-txt"><b>Help and support</b><small>We are here to help</small></span>
-      </div>
-    </div>
-    {% endif %}
-    
   </div>
+
+  {% if request.user.investor_profile %}
+  <div class="st-sec" data-r style="--d:5">
+    <h4>Investments</h4>
+    <div class="st-list">
+      <a href="{% url 'funding:my_deposits' %}" class="st-item settings-item">
+        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+        <span class="st-txt"><b>My investment</b><small>Your deposits and earnings</small></span>
+        <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+  {% endif %}
   
   <div class="st-sec" data-r style="--d:6">
   <h4>Danger zone</h4>
@@ -238,6 +242,8 @@
     </button>
     <p class="st-ver">Klosa Bank · Your money, closer to you</p>
   </div>
+
+  <div class="st-end" aria-hidden="true"></div>
 
   <dialog id="stLogoutDlg" aria-labelledby="stLoT">
     <h3 id="stLoT">Log out?</h3>
