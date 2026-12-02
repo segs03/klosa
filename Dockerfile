@@ -12,6 +12,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Face-check models are baked into the image (it does not import Django, so it needs no env vars).
 RUN python scripts/fetch_face_models.py
 
+# collectstatic, migrate etc. run in start.sh, where the Render environment variables exist.
 CMD ["bash", "start.sh"]

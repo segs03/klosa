@@ -29,4 +29,6 @@ env/
 
 # Android / temporary files
 .DS_Store
+vtpass_sandbox_products.py
+vtpass_sandbox_test.py
 
