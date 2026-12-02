@@ -135,6 +135,9 @@ FACE_CONSENT_VERSION = 1
 FACE_MODEL_DIR = env("FACE_MODEL_DIR", str(BASE_DIR / "models"))
 
 FACE_LIVENESS_MODE = env("FACE_LIVENESS_MODE", "log")     # "off", "log" or "enforce"
+if TESTING:
+    FACE_LIVENESS_MODE = "off"      # tests use fake photos; a leftover .env value must not change their result
+                                    # (liveness tests set their own mode with override_settings)
 
 FACE_ENFORCE = {p.strip() for p in env("FACE_ENFORCE").split(",") if p.strip()}
 
@@ -313,12 +316,21 @@ INFOBIP_BASE_URL = env("INFOBIP_BASE_URL")
 INFOBIP_SENDER = env("INFOBIP_SENDER", "")
 INFOBIP_DAILY_CAP = int(env("INFOBIP_DAILY_CAP", "500"))
 
-SMS_BACKEND = env("SMS_BACKEND", "console")
+SMS_BACKEND = env("SMS_BACKEND", "console")      # one dotted path, or several separated by commas (tried in order)
+BREVO_SMS_SENDER = env("BREVO_SMS_SENDER", "Klosa")      # up to 11 letters or digits
 
 BILLER_PROVIDER = env(
     "BILLER_PROVIDER",
     "biller.providers.mock.MockProvider",
 )
+
+# Bills through VTpass: set BILLER_PROVIDER=biller.providers.vtpass.VTpassProvider
+# VTPASS_ENV stays "sandbox" (no real money) until you deliberately set it to "live".
+VTPASS_ENV = env("VTPASS_ENV", "sandbox").strip().lower()
+VTPASS_API_KEY = env("VTPASS_API_KEY")
+VTPASS_PUBLIC_KEY = env("VTPASS_PUBLIC_KEY")
+VTPASS_SECRET_KEY = env("VTPASS_SECRET_KEY")
+VTPASS_DISABLED = env("VTPASS_DISABLED", "")             # VTpass service IDs to hide, e.g. spectranet,smile-direct
 
 CASHIER_PROVIDER = env(
     "CASHIER_PROVIDER",
@@ -494,18 +506,20 @@ LOGIN_REDIRECT_URL = "/accounts/"
 # 17. EMAIL
 # ============================================================
 
-RESEND_API_KEY = env("RESEND_API_KEY")
+BREVO_API_KEY = env("BREVO_API_KEY")
 
+# Brevo over HTTPS (accounts/brevo_backend.py). Render blocks SMTP, so SMTP is only the last fallback.
+# On Render, do NOT set an EMAIL_BACKEND variable unless you want to override this.
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend" if DEBUG
-    else "accounts.resend_backend.ResendBackend" if RESEND_API_KEY
+    "accounts.brevo_backend.BrevoBackend" if BREVO_API_KEY
+    else "django.core.mail.backends.console.EmailBackend" if (DEBUG or TESTING)
     else "django.core.mail.backends.smtp.EmailBackend",
 )
 
 DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL",
-    "Klosa Bank <no-reply@yourdomain.com>",
+    "Klosa <no-reply@eklosa.com>",
 )
 
 

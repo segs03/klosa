@@ -87,18 +87,18 @@ def _log_sms(phone, text, why):
     log.warning("SMS to %s was written to the log instead of being sent (%s).", phone, why)
 
 
-    # Keep your existing function below.
+def _sms_backends():
+    """SMS_BACKEND is one dotted path, or several separated by commas, tried in order:
+    "myapp.infobip_send,accounts.sms_brevo.send" sends with Infobip and, if that fails, with Brevo."""
+    raw = getattr(settings, "SMS_BACKEND", "console")
+    return [b.strip() for b in str(raw).split(",") if b.strip()] or ["console"]
+
+
 def deliver_sms(phone, text):
     """TESTING AID: with SMS_TEST_NUMBERS or SMS_LOG_FALLBACK set (environment variables), the message,
     including the code, is written to the server log. Never leave either set once real customers use the app."""
-    print("[SMS DEBUG] deliver_sms called", flush=True)
-    print(
-        f"[SMS DEBUG] backend={getattr(settings, 'SMS_BACKEND', 'console')}",
-        flush=True,
-    )
-
-    backend = getattr(settings, "SMS_BACKEND", "console")
-    if backend == "console":
+    backends = _sms_backends()
+    if backends == ["console"]:
         print(f"[SMS to {phone}] {text}")
         if settings.DEBUG:
             cache.set(f"devsms:{phone}", text, 900)        # so the verify page can show it
@@ -106,12 +106,21 @@ def deliver_sms(phone, text):
     if str(phone).strip().replace(" ", "") in _test_numbers():
         _log_sms(phone, text, "test number")               # never sent to the provider
         return
-    try:
-        import_string(backend)(phone, text)                # your provider's send function
-    except Exception as error:
-        if not _sms_fallback_on():
-            raise
-        _log_sms(phone, text, f"provider failed: {error.__class__.__name__}")
+    last = None
+    for path in backends:
+        if path == "console":
+            continue
+        try:
+            import_string(path)(phone, text)               # a provider's send function
+            return                                         # the first one that works wins
+        except Exception as error:
+            last = error
+            log.warning("SMS backend %s failed for number ending %s: %s", path, str(phone)[-4:], error.__class__.__name__)
+    if last is None:
+        return
+    if not _sms_fallback_on():
+        raise last
+    _log_sms(phone, text, f"all providers failed: {last.__class__.__name__}")
 
 
 def notify(user, text):
