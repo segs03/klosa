@@ -39,7 +39,7 @@ class Command(BaseCommand):
         check("Welcome bonus is off, or its budget is intended", not getattr(s, "WELCOME_BONUS_ENABLED", False), "WARN")
         for name in ("ALLOW_DEMO_CREDIT", "CASHIER_ALLOW_MOCK_PAYPAGE", "CARDS_ALLOW_SIMULATOR"):
             check(f"{name} is off", not getattr(s, name, False))
-        for feat, setting in {"bills": "BILLPAY_PROVIDER", "cashier": "CASHIER_PROVIDER", "cards": "CARDS_ISSUER"}.items():
+        for feat, setting in {"bills": "BILLER_PROVIDER", "cashier": "CASHIER_PROVIDER", "cards": "CARDS_ISSUER"}.items():
             check(f"{feat}: off, or a real provider", not s.FEATURES.get(feat) or "mock" not in str(getattr(s, setting, "")).lower())
 
         executor = MigrationExecutor(connection)
