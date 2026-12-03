@@ -52,6 +52,15 @@
   .jr-fact{margin:10px 0 0;font-size:14px;color:#C8D6F2;line-height:1.6}
   .jr-fact b{color:var(--ink)}
 
+  /* keep every button clear of the fixed bottom tab bar (set --nav-h to your bar's height if it is taller) */
+  .jr{padding-bottom:calc(var(--nav-h,84px) + env(safe-area-inset-bottom,0px) + 28px)}
+  .jr-step::before,.jr-gate::before,.jr-node{pointer-events:none}
+  .jr-panel{position:relative;z-index:1}
+  .jr-panel .bl-btn,.jr-body>.bl-btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;
+    text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .jr-body>.bl-btn{margin-top:10px}
+  .jr-unavail{margin:0;font-size:14px;line-height:1.55;color:var(--warn)}
+
   /* the checkpoints */
   .jr-gate .jr-node{border-color:var(--gold);color:var(--gold)}
   .jr-gate.reached .jr-node{background:var(--gold);color:#061B3D}
@@ -110,7 +119,7 @@
         {% if s.current %}
         <div class="jr-panel">
           {% if s.note %}<p class="bl-msg" style="background:rgba(255,138,138,.14);color:#FFB3B3" role="alert">{{ s.note }}</p>{% endif %}
-          <a class="bl-btn" href="{{ s.url }}">{{ s.cta }}</a>
+          {% if s.url %}<a class="bl-btn" href="{{ s.url }}">{{ s.cta|default:"Continue" }}</a>{% else %}<p class="jr-unavail" role="status">This step is not available right now. Please try again in a moment.</p>{% endif %}
         </div>
         {% endif %}
       </div>

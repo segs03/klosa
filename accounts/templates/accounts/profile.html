@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static kyc_docs %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'accounts/style.css' %}">
@@ -8,7 +8,7 @@
 {% block content %}
 <style>
   .pf { --navy:#061B3D; --card:#0B2E6E; --card2:#0F3A82; --cyan:#00E5FF; --blue:#007BFF; --muted:#9FB6E0; --ok:#35E0A1; --err:#FF8A8A;
-        width:min(94vw,520px); margin:0 auto; padding:18px 0 120px; color:#fff; box-sizing:border-box;
+        --nav-clear:110px; width:min(94vw,520px); margin:0 auto; padding:18px 0 calc(var(--nav-clear) + env(safe-area-inset-bottom, 0px) + 24px); color:#fff; box-sizing:border-box;
         font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .pf *, .pf *::before, .pf *::after { box-sizing:border-box; }
   .pf [data-r] { animation:pfRise .6s calc(var(--d, 0) * 80ms) cubic-bezier(.2,.8,.2,1) both; }
@@ -97,6 +97,21 @@
     animation:pfDrop .4s cubic-bezier(.2,.8,.2,1) both; transition:opacity .4s, transform .4s; }
   .pf-toast.out { opacity:0; transform:translateX(-50%) translateY(-12px); }
 
+  /* back button */
+  .pf-top .pf-back { position:absolute; top:14px; left:14px; z-index:2; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+    color:#fff; text-decoration:none; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.12); transition:transform .12s, background .2s; }
+  .pf-top .pf-back:active { transform:scale(.92); background:rgba(255,255,255,.16); }
+  .pf-back svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* address and documents */
+  .pf-chip { flex:none; margin-left:auto; padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; letter-spacing:.4px; white-space:nowrap; }
+  .pf-chip.ok { background:rgba(53,224,161,.16); color:var(--ok); }
+  .pf-chip.warn { background:rgba(255,209,102,.16); color:#FFD166; }
+  .pf-chip.bad { background:rgba(255,138,138,.16); color:var(--err); }
+  .pf-chip.mute { background:rgba(255,255,255,.1); color:var(--muted); }
+  .pf-chip + .go { margin-left:0; }
+  .pf-link small { display:block; margin-top:1px; }
+
   .pf a:focus-visible, .pf button:focus-visible, .pf input:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
 
   @keyframes pfRise { from{opacity:0; transform:translateY(18px)} to{opacity:1; transform:none} }
@@ -114,6 +129,10 @@
 <section class="pf profile-page">
 
   <header class="pf-top" data-r style="--d:0">
+    {% url 'accounts:settings' as settings_url %}
+    <a class="pf-back" id="pfBack" href="{% if settings_url %}{{ settings_url }}{% else %}{% url 'accounts:home' %}{% endif %}" aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
     <div class="pf-ring" aria-hidden="true">
       <div class="pf-av">{{ request.user.get_full_name|default:request.user.username|first|upper }}</div>
     </div>
@@ -122,45 +141,11 @@
     <div class="pf-pills">
       <span class="pf-pill">Tier {{ account.tier }}</span>
       {% if request.user.phone_verified %}<span class="pf-pill ok">Phone verified</span>{% endif %}
-      {% if account.pin_hash %}<span class="pf-pill ok">PIN set</span>{% endif %}
     </div>
   </header>
 
-  <!-- BANK ACCOUNT DETAILS -->
-  <div class="pf-sec" data-r style="--d:1">
-    <div class="pf-sech">
-      <div>
-        <h3>Bank account details</h3>
-        <p class="pf-sub" style="margin:0">Your Klosa account information</p>
-      </div>
-      <span class="pf-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg>
-      </span>
-    </div>
-
-    <div class="pf-acc">
-      <div class="pf-lbl">Account number</div>
-      <div class="pf-num">
-        <strong id="pfAcct">{{ account.account_number }}</strong>
-        <button type="button" class="pf-copy" id="pfCopy" aria-label="Copy account number">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-          <span>Copy</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="pf-row"><span>Account name</span><strong>{{ request.user.get_full_name|default:request.user.username }}</strong></div>
-    <div class="pf-row"><span>Bank</span><strong>Klosa</strong></div>
-    <div class="pf-row"><span>Currency</span><strong>{{ account.currency }}</strong></div>
-
-    <p class="pf-foot">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-      Your account information is protected.
-    </p>
-  </div>
-
   <!-- PERSONAL INFORMATION -->
-  <div class="pf-sec" data-r style="--d:2">
+  <div class="pf-sec" data-r style="--d:1">
     <h3>Personal information</h3>
     <p class="pf-sub">Keep your details up to date.</p>
 
@@ -179,62 +164,59 @@
     </form>
   </div>
 
-  <!-- SECURITY -->
-  <div class="pf-sec" data-r style="--d:3">
-    <h3>Security</h3>
-    <p class="pf-sub">Sign in faster and keep your money safe.</p>
+  <!-- ADDRESS AND DOCUMENTS -->
+  {% verification_documents as docs %}
+  <div class="pf-sec" data-r style="--d:2">
+    <div class="pf-sech">
+      <div>
+        <h3>Address and documents</h3>
+        <p class="pf-sub" style="margin:0">What we hold to verify you</p>
+      </div>
+      <span class="pf-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 13h5M10 17h5"/></svg>
+      </span>
+    </div>
 
-    <button type="button" id="addPasskey" class="pf-btn pill-button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a4 4 0 0 0 1 2.6"/><path d="M8 11a4 4 0 0 1 8 0v1"/><path d="M5 11a7 7 0 0 1 14 0v1.5"/><path d="M9 20c.7-1 1-2.2 1-3.5V11"/></svg>
-      <span class="lbl">Add fingerprint or face login</span>
-    </button>
-    <p id="passkeyMsg" class="pf-hint" aria-live="polite"></p>
+    <div style="margin-top:10px">
+      {% for d in docs %}
+      <a class="pf-link" href="{{ d.href }}"{% if forloop.last %} style="border-bottom:0"{% endif %}>
+        <span class="pf-ico" aria-hidden="true">
+          {% if d.key == "address" %}<svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          {% elif d.key == "id" %}<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.6 1.6-2.2 2.5-2.2s1.9.6 2.5 2.2M14 10h4M14 14h3"/></svg>
+          {% else %}<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>{% endif %}
+        </span>
+        <span><b>{{ d.title }}</b><small>{{ d.hint }}</small></span>
+        <span class="pf-chip {{ d.tone }}">{{ d.label }}</span>
+        <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      {% empty %}
+      <p class="pf-sub" style="margin:8px 0 0">Your documents are not available right now. Please try again in a moment.</p>
+      {% endfor %}
+    </div>
 
-    <a class="pf-link" href="{% url 'accounts:set_pin' %}">
-      <span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-      <span><b>{% if account.pin_hash %}Change transaction PIN{% else %}Set transaction PIN{% endif %}</b><small>Approves every transfer</small></span>
-      <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
-    <a class="pf-link" href="{% url 'accounts:password_change' %}">
-      <span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-8M16 6l3 3"/></svg></span>
-      <span><b>Change password</b><small>Use a strong, unique password</small></span>
-      <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
-    <a class="pf-link" href="{% url 'accounts:onboarding' %}" style="border-bottom:0">
-      <span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-      <span><b>Security checklist</b><small>PIN, fingerprint and backup codes</small></span>
-      <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
+    <a class="pf-btn ghost" href="{% url 'accounts:verify_hub' %}" style="margin-top:14px">See verification progress</a>
   </div>
-
-  <form method="post" action="{% url 'accounts:logout' %}" class="pf-out" data-r style="--d:4">
-    {% csrf_token %}
-    <button type="submit" class="pf-btn danger">Log out</button>
-  </form>
 
 </section>
 
-<script src="{% static 'accounts/js/passkeys.js' %}"></script>
 <script>
 (() => {
+  const root = document.querySelector(".pf");
+
   // toasts fade away
   document.querySelectorAll(".pf-toast").forEach((t) => {
     setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 450); }, 3500);
   });
 
-  // copy account number
-  const copy = document.getElementById("pfCopy");
-  copy.addEventListener("click", async () => {
-    const num = document.getElementById("pfAcct").textContent.trim();
+  // Back: return to the page the person came from (normally Settings). After saving, the referrer is this
+  // same page, so the link's own address (Settings, or Home) is used instead.
+  document.getElementById("pfBack").addEventListener("click", (e) => {
     try {
-      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(num);
-      else {
-        const t = document.createElement("textarea"); t.value = num; t.style.position = "fixed"; t.style.opacity = "0";
-        document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+      const ref = new URL(document.referrer);
+      if (ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) {
+        e.preventDefault(); history.back();
       }
-      copy.classList.add("done"); copy.querySelector("span").textContent = "Copied";
-      setTimeout(() => { copy.classList.remove("done"); copy.querySelector("span").textContent = "Copy"; }, 1800);
-    } catch (e) { copy.querySelector("span").textContent = "Press and hold"; }
+    } catch (err) { /* no referrer: follow the link */ }
   });
 
   // stop double taps on Save
@@ -243,35 +225,27 @@
     b.disabled = true; b.classList.add("busy"); b.querySelector("span").textContent = "Saving…";
   });
 
-  // fingerprint or face login
-  const btn = document.getElementById("addPasskey");
-  const msg = document.getElementById("passkeyMsg");
-  const lbl = btn.querySelector(".lbl");
-  const idle = lbl.textContent;
-  if (!window.PublicKeyCredential) {
-    btn.disabled = true; msg.classList.add("err");
-    msg.textContent = "This browser can't use fingerprint or face login.";
+  // keep the last button clear of the fixed bottom tabs, whatever their height
+  function fitNav() {
+    let best = 0;
+    for (let y = innerHeight - 6; y > innerHeight - 160; y -= 8) {
+      for (const el of document.elementsFromPoint(innerWidth / 2, y)) {
+        if (el === document.body || el === document.documentElement || root.contains(el)) continue;
+        for (let n = el; n && n !== document.body; n = n.parentElement) {
+          if (n.contains(root)) break;
+          const pos = getComputedStyle(n).position;
+          if (pos !== "fixed" && pos !== "sticky") continue;
+          const r = n.getBoundingClientRect();
+          if (r.height > 0 && r.height < 200 && r.bottom > innerHeight - 48) best = Math.max(best, innerHeight - r.top);
+          break;
+        }
+      }
+    }
+    if (best) root.style.setProperty("--nav-clear", Math.ceil(best) + "px");
   }
-  btn.addEventListener("click", async () => {
-    if (typeof passkeyRegister !== "function") {
-      msg.classList.add("err"); msg.textContent = "The passkey script did not load."; return;
-    }
-    msg.textContent = ""; msg.classList.remove("err");
-    btn.disabled = true; btn.classList.add("busy"); lbl.textContent = "Waiting…";
-    try {
-      await passkeyRegister(
-        { options: "{% url 'accounts:passkey_register_options' %}",
-          verify:  "{% url 'accounts:passkey_register_verify' %}" },
-        navigator.userAgent.includes("Android") ? "Android phone" : "This device");
-      msg.textContent = "Passkey added. You can now sign in with your fingerprint or face.";
-      lbl.textContent = "Added ✔";
-      btn.classList.remove("busy");
-    } catch (e) {
-      msg.classList.add("err");
-      msg.textContent = e.name === "NotAllowedError" ? "Cancelled. Tap to try again." : (e.message || "Something went wrong.");
-      btn.disabled = false; btn.classList.remove("busy"); lbl.textContent = idle;
-    }
-  });
+  fitNav();
+  addEventListener("load", fitNav);
+  addEventListener("resize", fitNav);
 })();
 </script>
 {% endblock %}
