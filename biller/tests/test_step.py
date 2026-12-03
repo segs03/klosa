@@ -11,7 +11,7 @@ from biller.models import BillPayment
 User = get_user_model()
 
 
-@override_settings(BILLPAY_PROVIDER="biller.providers.mock.MockProvider")
+@override_settings(BILLER_PROVIDER="biller.providers.mock.MockProvider")
 class StepFieldTests(TestCase):
     def setUp(self):
         cache.clear()
