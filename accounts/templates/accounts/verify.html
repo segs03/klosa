@@ -57,6 +57,15 @@
   .jr-fact{margin:10px 0 0;font-size:14px;color:#C8D6F2;line-height:1.6}
   .jr-fact b{color:var(--ink)}
 
+  /* keep every button clear of the fixed bottom tab bar (set --nav-h to your bar's height if it is taller) */
+  .jr{padding-bottom:calc(var(--nav-h,84px) + env(safe-area-inset-bottom,0px) + 28px)}
+  .jr-step::before,.jr-gate::before,.jr-node{pointer-events:none}
+  .jr-panel{position:relative;z-index:1}
+  .jr-panel .bl-btn,.jr-body>.bl-btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;
+    text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .jr-body>.bl-btn{margin-top:10px}
+  .jr-unavail{margin:0;font-size:14px;line-height:1.55;color:var(--warn)}
+
   /* the checkpoints */
   .jr-gate .jr-node{border-color:var(--gold);color:var(--gold)}
   .jr-gate.reached .jr-node{background:var(--gold);color:#061B3D}
@@ -117,7 +126,7 @@
         <div class="jr-panel">
           {% if s.key == "face" %}
             <p>Find good light and hold your phone steady. You will follow three quick prompts, which takes about half a minute.</p>
-            <a class="bl-btn" href="{{ s.url }}">{{ s.cta }}</a>
+            {% if s.url %}<a class="bl-btn" href="{{ s.url }}">{{ s.cta|default:"Continue" }}</a>{% else %}<p class="jr-unavail" role="status">This step is not available right now. Please try again in a moment.</p>{% endif %}
 
           {% elif s.key == "id" %}
             {% if app.status == 'additional_info' %}<p class="bl-msg" role="status"><b>We need more information.</b><br>{{ last_review.reason }}</p>
@@ -150,7 +159,7 @@
 
           {% elif s.key == "email" %}
             <p>We will send a 6-digit code to your email. It expires in 10 minutes.</p>
-            <a class="bl-btn" href="{{ s.url }}">{{ s.cta }}</a>
+            {% if s.url %}<a class="bl-btn" href="{{ s.url }}">{{ s.cta|default:"Continue" }}</a>{% else %}<p class="jr-unavail" role="status">This step is not available right now. Please try again in a moment.</p>{% endif %}
 
           {% elif s.key == "bvn" %}
             {% for e in bvn_form.non_field_errors %}<p class="bl-err" role="alert">{{ e }}</p>{% endfor %}
@@ -167,7 +176,7 @@
 
           {% elif s.key == "address" %}
             <p>A bill from the last 3 months that shows your name and street address.</p>
-            <a class="bl-btn" href="{{ s.url }}">{{ s.cta }}</a>
+            {% if s.url %}<a class="bl-btn" href="{{ s.url }}">{{ s.cta|default:"Continue" }}</a>{% else %}<p class="jr-unavail" role="status">This step is not available right now. Please try again in a moment.</p>{% endif %}
           {% endif %}
         </div>
         {% endif %}
@@ -250,12 +259,21 @@
   }
 
   // Both forms: show that something is happening, and stop double taps.
-  document.querySelectorAll("#idForm, #bvnForm").forEach(form => {
-    form.addEventListener("submit", () => {
-      const go = form.querySelector("button[type=submit]");
+  const forms = document.querySelectorAll("#idForm, #bvnForm");
+  forms.forEach(form => {
+    const go = form.querySelector("button[type=submit]");
+    go.dataset.label = go.textContent;
+    form.addEventListener("submit", e => {
+      if (form.dataset.sent) { e.preventDefault(); return; }
+      form.dataset.sent = "1";
       setTimeout(() => { go.disabled = true; go.textContent = go.dataset.busy; }, 0);
     });
   });
+  // The Back button can bring this page back frozen with the buttons stuck on "Uploading…": unfreeze them.
+  addEventListener("pageshow", () => forms.forEach(form => {
+    const go = form.querySelector("button[type=submit]");
+    delete form.dataset.sent; go.disabled = false; go.textContent = go.dataset.label;
+  }));
 })();
 </script>
 </section>

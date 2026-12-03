@@ -90,6 +90,64 @@
   #settings-page .st-acts .go { color:#061B3D; background:var(--cyan); }
   #settings-page .st-acts .out { color:#fff; background:#E0555D; }
 
+  /* tall sheets: appearance, help and privacy */
+  #settings-page dialog.st-tall { width:min(94vw,440px); padding:0; overflow:hidden; }
+  #settings-page dialog.st-tall[open] { display:flex; flex-direction:column; max-height:min(88vh,700px); }
+  #settings-page .st-dh { flex:none; padding:20px 20px 10px; }
+  #settings-page .st-dh h3 { margin:0 0 4px; }
+  #settings-page .st-dh p { margin:0; font-size:14px; }
+  #settings-page .st-db { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:4px 20px 16px; }
+  #settings-page .st-db p { margin:0 0 10px; font-size:14px; line-height:1.55; color:#C8D6F2; }
+  #settings-page .st-df { flex:none; padding:12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top:1px solid rgba(255,255,255,.1); }
+  #settings-page .st-df .st-acts { margin:0; }
+  #settings-page .st-h5 { margin:16px 0 8px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  #settings-page .st-h5:first-child { margin-top:4px; }
+  #settings-page .st-note { margin:12px 0; padding:12px 14px; border-radius:14px; font-size:13px; line-height:1.5; color:#DCE7FF;
+    background:rgba(0,229,255,.08); border:1px solid rgba(0,229,255,.22); }
+
+  /* contact buttons inside the help sheet */
+  #settings-page .st-cta { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:9px 14px; margin:0 0 10px; border-radius:16px;
+    color:#fff; text-decoration:none; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); -webkit-tap-highlight-color:transparent; }
+  #settings-page .st-cta:active { background:rgba(255,255,255,.13); }
+  #settings-page .st-cta b { display:block; font-size:15px; }
+  #settings-page .st-cta small { display:block; margin-top:1px; font-size:13px; color:var(--muted); }
+  #settings-page .st-cta.alert { background:rgba(255,138,138,.08); border-color:rgba(255,138,138,.45); }
+  #settings-page .st-cta.alert .st-ico { background:rgba(255,138,138,.14); }
+  #settings-page .st-cta.alert .st-ico svg { stroke:var(--err); }
+
+  /* question and answer rows, also used for the policy sections */
+  #settings-page details.st-q { border-bottom:1px solid rgba(255,255,255,.08); }
+  #settings-page details.st-q:last-of-type { border-bottom:0; }
+  #settings-page details.st-q summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:10px 0;
+    font-size:15px; font-weight:600; cursor:pointer; list-style:none; -webkit-tap-highlight-color:transparent; }
+  #settings-page details.st-q summary::-webkit-details-marker { display:none; }
+  #settings-page details.st-q summary::after { content:""; flex:none; width:8px; height:8px; margin:0 4px 3px 0; border-right:2px solid var(--muted);
+    border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .2s; }
+  #settings-page details.st-q[open] summary::after { transform:rotate(-135deg); margin-bottom:-3px; }
+  #settings-page .st-a { padding:0 0 14px; }
+  #settings-page .st-a ul { margin:0 0 10px; padding-left:18px; font-size:14px; line-height:1.55; color:#C8D6F2; }
+  #settings-page .st-a li { margin:0 0 4px; }
+  #settings-page .st-a a { color:var(--cyan); }
+  #settings-page .st-a strong { color:#fff; }
+  #settings-page .st-fine { margin:14px 0 0; font-size:12px; color:#6F89BC; }
+
+  /* appearance controls */
+  #settings-page .st-opt { display:flex; align-items:center; gap:14px; padding:14px 0; }
+  #settings-page .st-opt .st-txt b { font-size:15px; }
+  #settings-page .st-seg { display:flex; gap:8px; margin:10px 0 6px; }
+  #settings-page .st-seg button { flex:1; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px;
+    font:inherit; font-size:14px; font-weight:600; color:#fff; border-radius:16px; cursor:pointer; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); }
+  #settings-page .st-seg button[aria-pressed="true"] { color:var(--cyan); background:rgba(0,229,255,.14); border-color:var(--cyan); }
+  #settings-page .st-seg button:disabled { opacity:.55; cursor:default; }
+  #settings-page .st-seg small { font-size:11px; font-weight:500; color:var(--muted); }
+  #settings-page .st-switch { position:relative; flex:none; width:52px; height:30px; }
+  #settings-page .st-switch input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; z-index:2; }
+  #settings-page .st-switch i { position:absolute; inset:0; border-radius:99px; background:rgba(255,255,255,.18); transition:background .2s; }
+  #settings-page .st-switch i::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .2s; }
+  #settings-page .st-switch input:checked + i { background:var(--cyan); }
+  #settings-page .st-switch input:checked + i::after { transform:translateX(22px); background:#061B3D; }
+  #settings-page .st-switch input:focus-visible + i { outline:2px solid var(--cyan); outline-offset:3px; }
+
   #settings-page a:focus-visible, #settings-page button:focus-visible { outline:2px solid var(--cyan); outline-offset:-2px; }
 
   @keyframes stRise { from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none} }
@@ -157,7 +215,7 @@
     <div class="st-list">
       <a href="{% url 'accounts:profile' %}" class="st-item settings-item">
         <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>
-        <span class="st-txt"><b>Edit profile</b><small>Name, email and account details</small></span>
+        <span class="st-txt"><b>Edit profile</b><small>Name, email, address and documents</small></span>
         <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </a>
       <a href="{% url 'accounts:password_change' %}" class="st-item settings-item">
@@ -187,22 +245,27 @@
         <span class="st-txt"><b>Notifications</b><small>Alerts for money in and out</small></span>
         {% if unread_count %}<span class="db-dot"></span>{% endif %}
       </a>
-      <div class="st-item settings-item" aria-disabled="true">
+      <button type="button" class="st-item settings-item" id="stAppBtn">
         <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.5-1.3.3-2.3 1.7-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg></span>
-        <span class="st-txt"><b>Appearance</b><small>Theme and display</small></span>
-        <span class="st-chip soon">Soon</span>
-      </div>
+        <span class="st-txt"><b>Appearance</b><small>Theme and motion</small></span>
+        <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </div>
   </div>
 
   <div class="st-sec" data-r style="--d:4">
     <h4>Support</h4>
     <div class="st-list">
-      <div class="st-item settings-item" aria-disabled="true">
+      <button type="button" class="st-item settings-item" id="stHelpBtn">
         <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg></span>
         <span class="st-txt"><b>Help and support</b><small>We are here to help</small></span>
-        <span class="st-chip soon">Soon</span>
-      </div>
+        <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="st-item settings-item" id="stPrivBtn">
+        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 13h5M10 17h5"/></svg></span>
+        <span class="st-txt"><b>Privacy and policy</b><small>How we handle your data</small></span>
+        <svg class="st-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
       <button type="button" class="st-item settings-item" id="stAboutBtn">
         <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg></span>
         <span class="st-txt"><b>About Klosa</b><small>Get closer to your assets</small></span>
@@ -261,8 +324,130 @@
     <div class="st-acts"><button type="button" class="go" id="stAbOk">Close</button></div>
   </dialog>
 
+  <!-- APPEARANCE -->
+  <dialog id="stAppDlg" class="st-tall" aria-labelledby="stApT">
+    <div class="st-dh"><h3 id="stApT">Appearance</h3><p>Saved on this phone.</p></div>
+    <div class="st-db">
+      <div class="st-h5">Theme</div>
+      <div class="st-seg" role="group" aria-label="Theme">
+        <button type="button" aria-pressed="true">Dark<small>Current</small></button>
+        <button type="button" disabled aria-disabled="true">Light<small>Coming soon</small></button>
+      </div>
+      <div class="st-h5">Motion</div>
+      <label class="st-opt">
+        <span class="st-txt"><b>Reduce motion</b><small>Turns off animations across Klosa. Your phone's own setting is always respected.</small></span>
+        <span class="st-switch"><input type="checkbox" id="stCalm" role="switch"><i aria-hidden="true"></i></span>
+      </label>
+    </div>
+    <div class="st-df"><div class="st-acts"><button type="button" class="go" id="stAppOk">Done</button></div></div>
+  </dialog>
+
+  <!-- HELP AND SUPPORT -->
+  <dialog id="stHelpDlg" class="st-tall" aria-labelledby="stHeT">
+    <div class="st-dh"><h3 id="stHeT">Help and support</h3><p>Pick the quickest way to reach us.</p></div>
+    <div class="st-db">
+      <div class="st-h5">Contact us</div>
+      <a class="st-cta" href="mailto:{{ support_email|default:'support@eklosa.com' }}?subject=Klosa%20support&amp;body=Account%20number%3A%20{{ account.account_number|urlencode }}%0A%0ATell%20us%20what%20happened%3A%0A">
+        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
+        <span class="st-txt"><b>Email support</b><small>{{ support_email|default:"support@eklosa.com" }}</small></span>
+      </a>
+      {% if support_phone %}
+      <a class="st-cta" href="tel:{{ support_phone }}">
+        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span>
+        <span class="st-txt"><b>Call us</b><small>{{ support_phone }}</small></span>
+      </a>
+      {% endif %}
+      <a class="st-cta alert" href="mailto:{{ support_email|default:'support@eklosa.com' }}?subject=URGENT%3A%20suspected%20fraud&amp;body=Account%20number%3A%20{{ account.account_number|urlencode }}%0A%0ADescribe%20what%20happened%20and%20when%3A%0A">
+        <span class="st-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg></span>
+        <span class="st-txt"><b>Report suspected fraud</b><small>Tell us straight away</small></span>
+      </a>
+
+      <div class="st-note">Klosa will never ask for your PIN, password or backup codes, by phone, message or email. Never share them with anyone.</div>
+
+      <div class="st-h5">Common questions</div>
+      <details class="st-q"><summary>How do I raise my limits?</summary>
+        <div class="st-a"><p>Limits go up as you finish verification. Tier 2 needs a face check, a government ID and your email. Tier 3 adds your BVN and proof of address.</p>
+          <p><a href="{% url 'accounts:verify_hub' %}">Open verification</a></p></div></details>
+      <details class="st-q"><summary>I forgot or want to change my PIN</summary>
+        <div class="st-a"><p>You can change your transaction PIN any time from Security and PIN.</p>
+          <p><a href="{% url 'accounts:set_pin' %}">Go to Security and PIN</a></p></div></details>
+      <details class="st-q"><summary>My transfer has not arrived</summary>
+        <div class="st-a"><p>Check Notifications for the latest status first. If money left your account and has not arrived, email us the date, the amount and the receiver's account number.</p>
+          <p><a href="{% url 'notices:list' %}">Open notifications</a></p></div></details>
+      <details class="st-q"><summary>I lost access to my account</summary>
+        <div class="st-a"><p>Email us from the address on your account and we will help you recover it. If you saved backup codes, they can help you sign in again.</p></div></details>
+      <details class="st-q"><summary>How do I update my details or documents?</summary>
+        <div class="st-a"><p>Open Edit profile to change your name and email, and to add or check your ID and proof of address.</p>
+          <p><a href="{% url 'accounts:profile' %}">Open profile</a></p></div></details>
+    </div>
+    <div class="st-df"><div class="st-acts"><button type="button" class="go" id="stHelpOk">Close</button></div></div>
+  </dialog>
+
+  <!-- PRIVACY AND POLICY -->
+  <!-- DRAFT: this describes what the app does today. Have a Nigerian lawyer review it before launch. -->
+  <dialog id="stPrivDlg" class="st-tall" aria-labelledby="stPvT">
+    <div class="st-dh"><h3 id="stPvT">Privacy and policy</h3><p>Last updated 3 December 2026</p></div>
+    <div class="st-db">
+      <p>Klosa Bank (eklosa.com) respects your privacy. This page explains what we collect, why, who sees it and what you can do about it. We do not sell your personal data.</p>
+
+      <details class="st-q" open><summary>What we collect</summary><div class="st-a"><ul>
+        <li><strong>Account details:</strong> your name, phone number, email address and account number.</li>
+        <li><strong>Money activity:</strong> your transactions, transfers, beneficiaries, savings, cards and bill payments.</li>
+        <li><strong>Verification:</strong> your date of birth, the ID or BVN you give us, photos or scans of your ID and proof of address, and a face check (taken only with your consent).</li>
+        <li><strong>Security and device data:</strong> your IP address, sign-in and security events, and the passkey you register for fingerprint or face login.</li>
+      </ul></div></details>
+
+      <details class="st-q"><summary>How we use it</summary><div class="st-a"><ul>
+        <li>To open and run your account, and to move your money as you instruct.</li>
+        <li>To confirm who you are, as the law requires of banks and payment services.</li>
+        <li>To prevent fraud, money laundering and other misuse.</li>
+        <li>To send you codes, alerts and service messages by SMS, email and in the app.</li>
+        <li>To answer your questions and improve the service.</li>
+      </ul></div></details>
+
+      <details class="st-q"><summary>Who we share it with</summary><div class="st-a">
+        <p>Only the people we need in order to serve you: payment and banking partners, identity and BVN verification services, SMS and email delivery providers, and our hosting providers. Each may use your data only to do their job for us.</p>
+        <p>We also share information with regulators, courts or law enforcement when the law requires it.</p></div></details>
+
+      <details class="st-q"><summary>Fingerprint, face and ID data</summary><div class="st-a"><ul>
+        <li><strong>Fingerprint or face login</strong> uses your phone's own security. We receive a cryptographic key, never your fingerprint or face.</li>
+        <li><strong>Face check</strong> images are used to confirm you are the person on your ID, and are stored encrypted.</li>
+        <li><strong>ID numbers</strong> such as your NIN are kept as a secure fingerprint of the number, not the number itself.</li>
+        <li>Uploaded documents are kept in private storage that the public cannot reach.</li>
+      </ul></div></details>
+
+      <details class="st-q"><summary>How we protect it</summary><div class="st-a"><ul>
+        <li>Everything travels over encrypted connections (HTTPS).</li>
+        <li>Sensitive data is encrypted when stored, and your password and PIN are never kept in readable form.</li>
+        <li>Every transfer needs your PIN, and your session ends after a period of inactivity.</li>
+        <li>Our staff sign in with extra verification, and access is limited to what each person needs.</li>
+      </ul><p>No system is perfectly secure. If something affects your data, we will tell you and the authorities as the law requires.</p></div></details>
+
+      <details class="st-q"><summary>How long we keep it</summary><div class="st-a">
+        <p>While your account is open, and afterwards for as long as banking, tax and anti-money-laundering rules require us to keep records. When we no longer need your data, we delete it or make it anonymous.</p></div></details>
+
+      <details class="st-q"><summary>Your rights</summary><div class="st-a">
+        <p>Under the Nigeria Data Protection Act 2023 you can:</p><ul>
+        <li>ask what data we hold about you and get a copy;</li>
+        <li>ask us to correct data that is wrong;</li>
+        <li>ask us to delete or limit your data, except where the law says we must keep it;</li>
+        <li>object to how we use it, or withdraw a consent you gave, such as for the face check;</li>
+        <li>complain to the Nigeria Data Protection Commission if you are unhappy with how we handled your data.</li>
+      </ul><p>To use any of these rights, email us at <a href="mailto:{{ support_email|default:'support@eklosa.com' }}">{{ support_email|default:"support@eklosa.com" }}</a>.</p></div></details>
+
+      <details class="st-q"><summary>Cookies</summary><div class="st-a">
+        <p>We use only the cookies Klosa needs to keep you signed in and to protect forms from forgery. We do not use advertising cookies.</p></div></details>
+
+      <details class="st-q"><summary>Changes and contact</summary><div class="st-a">
+        <p>If we change this policy in a way that matters, we will tell you in the app before it takes effect.</p>
+        <p>Questions? Email <a href="mailto:{{ support_email|default:'support@eklosa.com' }}">{{ support_email|default:"support@eklosa.com" }}</a>.</p></div></details>
+    </div>
+    <div class="st-df"><div class="st-acts"><button type="button" class="go" id="stPrivOk">Close</button></div></div>
+  </dialog>
+
 </section>
 
+<script src="{% static 'accounts/js/appearance.js' %}"></script>
 <script>
 (() => {
   const root = document.getElementById("settings-page");
@@ -287,12 +472,48 @@
   // sheets: open, close on Stay or a tap outside the box
   function sheet(dlg, openBtn, closeBtn) {
     if (!dlg || typeof dlg.showModal !== "function") return;
-    root.querySelector(openBtn).addEventListener("click", () => dlg.showModal());
+    root.querySelector(openBtn).addEventListener("click", () => {
+      dlg.showModal();
+      const body = dlg.querySelector(".st-db");
+      if (body) body.scrollTop = 0;            // long sheets always open at the top
+    });
     root.querySelector(closeBtn).addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   }
   sheet(root.querySelector("#stLogoutDlg"), "#stLogoutBtn", "#stLoNo");
   sheet(root.querySelector("#stAboutDlg"), "#stAboutBtn", "#stAbOk");
+  sheet(root.querySelector("#stAppDlg"), "#stAppBtn", "#stAppOk");
+  sheet(root.querySelector("#stHelpDlg"), "#stHelpBtn", "#stHelpOk");
+  sheet(root.querySelector("#stPrivDlg"), "#stPrivBtn", "#stPrivOk");
+
+  // appearance: saved in this browser and applied by appearance.js on every page that loads it
+  const calm = root.querySelector("#stCalm");
+  if (calm && window.KlosaAppearance) {
+    calm.checked = !!window.KlosaAppearance.get().calm;
+    calm.addEventListener("change", () => window.KlosaAppearance.set({ calm: calm.checked }));
+  }
+
+  // keep the Log out button clear of the fixed bottom tabs, whatever their height
+  function fitNav() {
+    let best = 0;
+    for (let y = innerHeight - 6; y > innerHeight - 160; y -= 8) {
+      for (const el of document.elementsFromPoint(innerWidth / 2, y)) {
+        if (el === document.body || el === document.documentElement || root.contains(el)) continue;
+        for (let n = el; n && n !== document.body; n = n.parentElement) {
+          if (n.contains(root)) break;
+          const pos = getComputedStyle(n).position;
+          if (pos !== "fixed" && pos !== "sticky") continue;
+          const r = n.getBoundingClientRect();
+          if (r.height > 0 && r.height < 200 && r.bottom > innerHeight - 48) best = Math.max(best, innerHeight - r.top);
+          break;
+        }
+      }
+    }
+    if (best) root.style.setProperty("--nav-clear", Math.ceil(best) + "px");
+  }
+  fitNav();
+  addEventListener("load", fitNav);
+  addEventListener("resize", fitNav);
 
   // stop a double tap on Log out
   root.querySelector("#stLogoutDlg form").addEventListener("submit", (e) => {
