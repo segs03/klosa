@@ -321,7 +321,7 @@ BREVO_SMS_SENDER = env("BREVO_SMS_SENDER", "Klosa")      # up to 11 letters or d
 
 BILLER_PROVIDER = env(
     "BILLER_PROVIDER",
-    "biller.providers.mock.MockProvider",
+    "biller.providers.vtpass.VTpassProvider"
 )
 
 # Bills through VTpass: set BILLER_PROVIDER=biller.providers.vtpass.VTpassProvider
