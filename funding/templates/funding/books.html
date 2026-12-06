@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Books{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<section class="bl">
+  {% include "backoffice/_head.html" with title="Books" sub="Trial balance and checks" %}
+
+  <form method="get" class="bl-sum" style="padding:12px 16px;margin-bottom:14px">
+    <label class="bl-lbl" for="period">Show</label>
+    <select class="bl-in" id="period" name="period">
+      <option value="">All periods together</option>
+      {% for p in periods %}<option value="{{ p.pk }}"{% if selected and selected.pk == p.pk %} selected{% endif %}>{{ p.start_date|date:"d M Y" }} to {{ p.end_date|date:"d M Y" }}</option>{% endfor %}
+    </select>
+    <button class="bl-btn" type="submit" style="margin-top:8px">Show</button>
+  </form>
+
+  <h2>Trial balance</h2>
+  <div class="bl-sum" style="padding:12px 16px;margin-bottom:14px;overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr><th align="left">Account</th><th align="right">Debit</th><th align="right">Credit</th></tr>
+      {% for r in tb.rows %}<tr>
+        <td style="padding:6px 0">{{ r.code }} {{ r.name }}</td>
+        <td align="right">{% if r.balance_debit %}{{ r.balance_debit|floatformat:"2g" }}{% endif %}</td>
+        <td align="right">{% if r.balance_credit %}{{ r.balance_credit|floatformat:"2g" }}{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="3" style="padding:8px 0;color:#9FB6E0">Nothing has been posted yet.</td></tr>{% endfor %}
+      <tr><td style="padding-top:8px"><b>Total</b></td><td align="right"><b>{{ tb.total_debit|floatformat:"2g" }}</b></td><td align="right"><b>{{ tb.total_credit|floatformat:"2g" }}</b></td></tr>
+    </table>
+    <p style="margin:10px 0 0">{% if tb.balanced %}<span class="bl-chip-s completed">Balanced</span>{% else %}<span class="bl-chip-s reversed">Does not balance</span>{% endif %}</p>
+  </div>
+
+  {% if result %}
+  <h2>Result for this period</h2>
+  <div class="bl-sum" style="margin-bottom:14px">
+    <p><span>Income</span><b>₦{{ result.income|floatformat:"2g" }}</b></p>
+    <p><span>Expenses</span><b>₦{{ result.expenses|floatformat:"2g" }}</b></p>
+    <p><span>Result</span><b style="color:#00E5FF">₦{{ result.result|floatformat:"2g" }}</b></p>
+  </div>
+  {% endif %}
+
+  <h2>Investor ledger checks</h2>
+  {% for c in checks %}<div class="bl-sum" style="margin-bottom:14px">
+    <p><span>{{ c.name }}</span><b>{% if c.ok %}<span class="bl-chip-s completed">Agrees</span>{% else %}<span class="bl-chip-s reversed">Check this</span>{% endif %}</b></p>
+    <p><span>General ledger</span><b>₦{{ c.ledger|floatformat:"2g" }}</b></p>
+    <p><span>Investors' records</span><b>₦{{ c.investors|floatformat:"2g" }}</b></p>
+    {% if not c.ok %}<p><span>Difference</span><b>₦{{ c.difference|floatformat:"2g" }}</b></p>{% endif %}
+  </div>{% endfor %}
+</section>
+{% endblock %}

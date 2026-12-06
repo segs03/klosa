@@ -1,6 +1,6 @@
 from django.urls import path
 
-from funding import views, views_contrib
+from funding import views, views_contrib, views_reports
 
 app_name = "funding"
 
@@ -16,6 +16,9 @@ urlpatterns = [
     path("my-deposits/", views_contrib.my_deposits, name="my_deposits"),
     path("intents/", views_contrib.intents_queue, name="intents"),
     path("contributions/", views_contrib.contributions_queue, name="contributions"),
+
+    path("books/", views_reports.books, name="books"),
+    path("my-statement/", views_reports.my_statement, name="my_statement"),
 ]
 
 

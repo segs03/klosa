@@ -163,3 +163,8 @@ def _post_contribution(c, staff):
     return entry
 
 
+def expire_stale_intents(now=None):
+    """Mark deposit notices whose time ran out as expired. Until now this only happened when the same investor
+    made a new notice. A late payment can still be confirmed afterwards, so expiring loses nothing."""
+    now = now or timezone.now()
+    return ContributionIntent.objects.filter(status="pending", expires_at__lt=now).update(status="expired")

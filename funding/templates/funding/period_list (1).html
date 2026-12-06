@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Funding periods{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<section class="bl">
+  {% include "backoffice/_head.html" with title="Funding periods" sub="Monthly accounting periods" %}
+  {% if perms.funding.add_fundingperiod %}
+  <form method="post" action="{% url 'funding:period_open' %}" class="bl-sum" style="padding:12px 16px;margin-bottom:14px">{% csrf_token %}
+    <label class="bl-lbl">Open a period</label>
+    <input class="bl-in" type="date" name="start_date" value="{{ default_start|date:'Y-m-d' }}" required>
+    <input class="bl-in" type="date" name="end_date" value="{{ default_end|date:'Y-m-d' }}" required style="margin-top:8px">
+    <button class="bl-btn" type="submit">Open period</button></form>{% endif %}
+  {% if perms.funding.view_journalentry %}<a class="bl-btn ghost" href="{% url 'funding:books' %}" style="margin-bottom:14px">Books and checks</a>{% endif %}
+  {% for p in periods %}<a class="bl-row" href="{% url 'funding:period' p.pk %}">
+    <div class="grow"><b>{{ p.start_date|date:"d M Y" }} to {{ p.end_date|date:"d M Y" }}</b>{% if p.closed_at %}<small>Closed {{ p.closed_at|date:"d M Y" }}</small>{% endif %}</div>
+    <span class="bl-chip-s {% if p.status == 'open' %}completed{% elif p.status == 'review' %}processing{% else %}reversed{% endif %}">{{ p.get_status_display }}</span></a>
+  {% empty %}<p style="color:#9FB6E0">No periods yet. Open one above, because deposits can only be verified inside an open period.</p>{% endfor %}
+</section>
+{% endblock %}
