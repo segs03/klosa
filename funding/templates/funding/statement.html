@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}My statement - Klosa Bank{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<section class="bl">
+  <header class="bl-head" data-r style="--d:0"><div><h1>My statement</h1><p>{{ investor.legal_name }}</p></div></header>
+  <form method="get" class="bl-sum" style="padding:12px 16px;margin-bottom:14px">
+    <label class="bl-lbl" for="st">From</label>
+    <input class="bl-in" id="st" type="date" name="start" value="{{ start|date:'Y-m-d' }}" required>
+    <label class="bl-lbl" for="en" style="margin-top:8px">To</label>
+    <input class="bl-in" id="en" type="date" name="end" value="{{ end|date:'Y-m-d' }}" required>
+    <button class="bl-btn" type="submit" style="margin-top:8px">Show</button>
+    <button class="bl-btn ghost" type="submit" name="csv" value="1">Download CSV</button>
+  </form>
+
+  <div class="bl-sum" style="margin-bottom:14px">
+    <p><span>Opening capital</span><b>₦{{ s.opening_capital|floatformat:"2g" }}</b></p>
+    <p><span>Opening retained profit</span><b>₦{{ s.opening_retained|floatformat:"2g" }}</b></p>
+    <p><span>Closing capital</span><b style="color:#00E5FF">₦{{ s.closing_capital|floatformat:"2g" }}</b></p>
+    <p><span>Closing retained profit</span><b>₦{{ s.closing_retained|floatformat:"2g" }}</b></p>
+  </div>
+
+  {% for r in s.rows %}<div class="bl-row"><div class="grow"><b>{{ r.entry.get_entry_type_display }}</b>
+    <small>{{ r.entry.effective_date|date:"d M Y" }} · {{ r.entry.reference }}</small></div>
+    <div style="text-align:right"><b>₦{{ r.entry.amount|floatformat:"2g" }}</b><br><small>Capital ₦{{ r.capital_after|floatformat:"2g" }}</small></div></div>
+  {% empty %}<p style="color:#9FB6E0">Nothing was posted between these dates.</p>{% endfor %}
+  <p><a href="{% url 'funding:my_deposits' %}">← My investment</a></p>
+</section>
+{% endblock %}

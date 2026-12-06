@@ -1,7 +1,11 @@
+import calendar
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 from django import forms
 
@@ -14,6 +18,7 @@ from funding.forms import AllocationProposalForm, PeriodReopeningForm
 from funding.models import FundingPeriod, InvestorAllocation
 from funding.period import close_funding_period, start_period_review,open_funding_period
 from funding.period_reopening import reopen_funding_period
+from funding.reports import period_result
 from funding.services import allocate_monthly_result
 from funding.allocation import post_approved_allocation
 from backoffice.audit import log as audit_log
@@ -25,7 +30,12 @@ def _problem(error):
     if isinstance(error, ValidationError):
         return error.messages[0]
     return str(error) or "Not allowed."
-    
+
+
+def _message(error):
+    """Several screens call this name; it used to be undefined, so any error on them became a server error."""
+    return _problem(error)
+
 
 
 class DatesForm(forms.Form):
@@ -87,7 +97,12 @@ def period_detail_view(request, period_id):
 @permission_required("funding.view_fundingperiod", raise_exception=True)
 def period_list_view(request):
     periods = FundingPeriod.objects.order_by("-start_date")
-    return render(request, "funding/period_list.html", {"periods": periods})
+    # Pre-fill the "open a period" form: the day after the latest period ends, to the end of that month.
+    latest = FundingPeriod.objects.order_by("-end_date").first()
+    start = latest.end_date + timedelta(days=1) if latest else timezone.localdate().replace(day=1)
+    end = start.replace(day=calendar.monthrange(start.year, start.month)[1])
+    return render(request, "funding/period_list.html",
+                  {"periods": periods, "default_start": start, "default_end": end})
 
 
 @login_required
@@ -189,4 +204,4 @@ def period_allocations_view(request, period_id):
                    .order_by("investor__legal_name", "allocation_type"))
     rows = [{"a": a, "posted": a.capital_entries.all()} for a in allocations]
     return render(request, "funding/period_allocations.html",
-                  {"period": period, "form": form, "rows": rows})
+                  {"period": period, "form": form, "rows": rows, "ledger_result": period_result(period)})

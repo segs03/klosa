@@ -360,7 +360,7 @@ CASHIER_WITHDRAW_MIN_TIER = 1
 
 CASHIER_FALLBACK_EMAIL_DOMAIN = env(
     "CASHIER_FALLBACK_EMAIL_DOMAIN",
-    "customers.yourdomain.com",
+    "customers.eklosa.com",
 )
 
 CASHIER_INBOUND_TRANSFERS = flag(
