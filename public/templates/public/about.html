@@ -1,0 +1,71 @@
+{% extends 'public/layout.html' %}
+{% load static %}
+{% block mainclass %}pb-inner{% endblock %}
+{% block extra_css %}{{ block.super }}
+{% include 'public/_inner_css.html' %}
+<style>
+  .orbit{position:relative;display:grid;place-items:center;min-height:300px}
+  .orbit .core{position:relative;z-index:2;width:120px;height:120px;border-radius:34px;background:linear-gradient(160deg,#10306E,#081B45);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;box-shadow:0 0 70px -10px rgba(0,229,255,.4);animation:bob 5s ease-in-out infinite}
+  .orbit .core img{width:64px;height:64px;border-radius:18px}
+  .orbit .r{position:absolute;top:50%;left:50%;border-radius:50%;border:1px dashed rgba(0,229,255,.3)}
+  .orbit .r1{width:210px;height:210px;margin:-105px 0 0 -105px;animation:spin 22s linear infinite}
+  .orbit .r2{width:300px;height:300px;margin:-150px 0 0 -150px;animation:spin 34s linear infinite reverse}
+  .orbit .r i{position:absolute;top:-9px;left:50%;margin-left:-9px;width:18px;height:18px;border-radius:50%;background:var(--cyan);box-shadow:0 0 16px var(--cyan)}
+  .orbit .r2 i{background:var(--gold);box-shadow:0 0 16px var(--gold);top:auto;bottom:-9px}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+  .do{counter-reset:d}
+  .do .card::after{counter-increment:d;content:"0" counter(d);position:absolute;right:22px;top:18px;font:800 40px/1 var(--disp);color:rgba(255,255,255,.07)}
+  .story{max-width:44em}
+  .story p{color:var(--ice);font-size:18px;margin:0 0 16px}
+  .fact{display:inline-block;margin-top:8px;padding:12px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mute);font-size:14px}
+  @media(prefers-reduced-motion:reduce){.orbit *{animation:none!important}}
+</style>
+{% endblock %}
+{% block page %}
+<div class="heroback">
+<div class="grid" aria-hidden="true"></div>
+<section class="w ph two">
+  <div>
+    <span class="eyebrow">About Klosa</span>
+    <h1 data-split>Money that moves the way you do</h1>
+    <p class="sub">Klosa is a digital money app built for Nigeria. We make it simple to pay people, get paid and put money aside, with security you can feel at every step.</p>
+    <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="/security/">How we protect you</a></div>
+  </div>
+  <div class="orbit" aria-hidden="true">
+    <span class="r r1"><i></i></span><span class="r r2"><i></i></span>
+    <div class="core"><img src="{% static 'images/klosa-192.png' %}" alt="" width="64" height="64"></div>
+  </div>
+</section>
+</div>
+
+<section class="sec w">
+  <div class="lead rv"><h2 class="big">What Klosa does</h2><p>Three things, done well.</p></div>
+  <div class="cards c3 do">
+    <div class="card rv"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg></span><h3>Send money</h3><p>Move money to other Klosa users in seconds.</p></div>
+    <div class="card rv" style="--d:.08s"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg></span><h3>Ask for payment</h3><p>Request money from friends, family or customers and get paid straight into your account.</p></div>
+    <div class="card rv" style="--d:.16s"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><h3>Save toward goals</h3><p>Set money aside in flexible or locked savings plans.</p></div>
+  </div>
+</section>
+
+<section class="band"><div class="sec w"><div class="split">
+  <div class="lead rv"><h2 class="big">What we believe</h2><p>Principles we build around, from the first screen to the last tap.</p></div>
+  <ol class="steps" id="steps">
+    <li><h3>Simple beats clever</h3><p>Everyday money tasks should take a few taps, with plain words and no surprises.</p></li>
+    <li><h3>Security is not optional</h3><p>Fingerprint login, a transaction PIN and face verification are part of how Klosa works, not extras.</p></li>
+    <li><h3>Your money, your control</h3><p>You decide when to send, when to save and when to lock money away.</p></li>
+    <li><h3>Accountable by design</h3><p>Staff actions that move money need two different people, and every action is recorded.</p></li>
+  </ol>
+</div></div></section>
+
+<section class="sec w">
+  <div class="lead rv"><h2 class="big">Who is behind Klosa</h2></div>
+  <div class="story rv"><p>Klosa is a product of Kelohim Innovation, a company based in Lagos, Nigeria. We are building a money app that feels at home in the way Nigerians already pay, get paid and save.</p>
+  <span class="fact">Kelohim Innovation &middot; RC 7360970 &middot; Lagos, Nigeria</span></div>
+</section>
+
+<section class="w cta"><div class="ctabox rv">
+  <h2>Get closer to your assets.</h2><p>Open a Klosa account and start sending, receiving and saving.</p>
+  <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="/contact/">Contact us</a></div>
+</div></section>
+{% include 'public/_inner_js.html' %}
+{% endblock %}

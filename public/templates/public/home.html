@@ -1,11 +1,287 @@
 {% extends 'public/layout.html' %}
+{% load static %}
+{% block mainclass %}pb-home{% endblock %}
+{% block extra_css %}{{ block.super }}
+<style>
+  .w{max-width:1080px;margin:0 auto;padding:0 20px}
+  .acts{display:flex;flex-wrap:wrap;gap:12px}
+  @media(max-width:520px){.acts .pb-cta{flex:1 1 100%}}
+
+  /* ---------- hero ---------- */
+  .heroback{position:relative;isolation:isolate}
+  .heroback::before,.heroback::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);pointer-events:none}
+  .heroback::before{width:520px;height:520px;right:-120px;top:-40px;background:radial-gradient(circle,rgba(0,229,255,.28),transparent 65%);animation:drift 14s ease-in-out infinite alternate}
+  .heroback::after{width:460px;height:460px;left:-160px;top:320px;background:radial-gradient(circle,rgba(11,46,110,.9),transparent 65%);animation:drift 18s ease-in-out infinite alternate-reverse}
+  @keyframes drift{to{transform:translate(-50px,60px) scale(1.15)}}
+  .grid{position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(200,214,242,.18) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 65% 30%,#000,transparent);mask-image:radial-gradient(ellipse 70% 60% at 65% 30%,#000,transparent)}
+  .hero{display:grid;gap:36px;align-items:center;padding:36px 20px 56px}
+  @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr;gap:60px;padding:84px 20px 100px}}
+  .hero h1{font-family:var(--disp);font-size:clamp(40px,11vw,76px);line-height:1;letter-spacing:-.045em;font-weight:800;margin:0 0 22px}
+  .w1{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
+  .w1>span{display:inline-block;animation:up .8s cubic-bezier(.2,.85,.25,1) calc(.1s + var(--i)*.07s) backwards}
+  @keyframes up{from{transform:translateY(110%) rotate(4deg)}}
+  .hero p{font-size:clamp(17px,2.4vw,20px);color:var(--ice);max-width:34em;margin:0 0 30px;animation:fade .8s ease .9s backwards}
+  .hero .acts{animation:fade .8s ease 1.1s backwards}
+  @keyframes fade{from{opacity:0;transform:translateY(14px)}}
+
+  .stage{position:relative;display:grid;place-items:center;min-height:560px}
+  .ring{position:absolute;top:50%;left:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:1px solid rgba(0,229,255,.4);animation:ping 4s ease-out infinite}
+  .ring:nth-child(2){animation-delay:1.33s}.ring:nth-child(3){animation-delay:2.66s}
+  @keyframes ping{from{transform:scale(.7);opacity:.9}to{transform:scale(1.9);opacity:0}}
+  .tilt{position:relative;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;will-change:transform}
+  .phone{position:relative;width:280px;padding:18px 16px 20px;border-radius:38px;background:linear-gradient(160deg,#10306E,#081B45 60%);border:1px solid rgba(255,255,255,.2);box-shadow:0 50px 90px -30px rgba(0,0,0,.8),0 0 70px -10px rgba(0,229,255,.28),inset 0 1px 0 rgba(255,255,255,.18);animation:rise 1s cubic-bezier(.2,.8,.2,1) .3s backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(60px) scale(.94)}}
+  .ph-top{margin:6px 4px 2px;font-size:12px;color:var(--mute)}
+  @property --k{syntax:"<integer>";inherits:false;initial-value:123}
+  .bal{--k:123;counter-reset:k var(--k);margin:0 4px 16px;font:800 34px/1.2 var(--disp);letter-spacing:-.03em;font-variant-numeric:tabular-nums;animation:count 4.4s linear 1s backwards}
+  .bal::after{content:"\20A6" counter(k) ",500.00"}
+  @keyframes count{0%{--k:0}27%{--k:148}55%{--k:148}73%{--k:123}}
+  .row{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:12px;border-radius:18px;background:rgba(255,255,255,.07)}
+  .av{width:38px;height:38px;border-radius:50%;background:var(--navy);display:grid;place-items:center;font-weight:700;color:var(--cyan);flex:none}
+  .row b{display:block;font-size:14px}.row small{font-size:12px;color:var(--mute)}
+  .row .amt{margin-left:auto;font-size:14px;font-weight:700}
+  .send{position:relative;height:48px;border-radius:14px;background:var(--cyan);color:var(--ink);font-size:15px;font-weight:700;line-height:48px;text-align:center;animation:press 4.4s 1s,glow 2s ease-in-out 5.4s infinite}
+  @keyframes press{46%{transform:scale(1)}49%{transform:scale(.95)}52%{transform:scale(1)}}
+  @keyframes glow{50%{box-shadow:0 0 0 8px rgba(0,229,255,.0),0 0 24px rgba(0,229,255,.0)}}
+  .send span{position:absolute;inset:0}
+  .send .a{opacity:0;animation:sa 4.4s 1s backwards}
+  .send .b{animation:sb 4.4s 1s backwards}
+  @keyframes sa{0%,50%{opacity:1}56%{opacity:0}}
+  @keyframes sb{0%,50%{opacity:0}56%{opacity:1}}
+  .plan{margin-top:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.07);font-size:12px;color:var(--mute)}
+  .bar{height:6px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar i{display:block;height:100%;width:62%;border-radius:9px;background:linear-gradient(90deg,#FFB020,var(--gold))}
+  .plan .bar i{animation:fill 1.6s cubic-bezier(.3,.8,.3,1) 1.4s backwards}
+  @keyframes fill{from{width:0}}
+  .chip{position:absolute;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;font-size:13px;font-weight:600;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);white-space:nowrap}
+  .toast{right:-26px;bottom:60px;background:#fff;color:var(--ink);animation:pop .5s cubic-bezier(.2,.9,.3,1.2) 4.1s backwards,bob 4s ease-in-out 4.6s infinite}
+  .toast i,.sec-chip i{width:22px;height:22px;border-radius:50%;background:var(--ok);display:grid;place-items:center;flex:none}
+  .sec-chip{left:-34px;top:92px;background:rgba(7,26,61,.9);border:1px solid rgba(0,229,255,.45);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:pop .5s cubic-bezier(.2,.9,.3,1.2) 1.9s backwards,bob 5s ease-in-out 2.4s infinite reverse}
+  @keyframes pop{from{opacity:0;transform:translateY(18px) scale(.9)}}
+  @keyframes bob{50%{transform:translateY(-9px)}}
+  .sample{position:absolute;bottom:0;font-size:12px;color:var(--mute)}
+  @media(max-width:520px){.toast{right:-6px}.sec-chip{left:-6px}.stage{min-height:540px}}
+
+  /* ---------- features ---------- */
+  .sec{padding:80px 20px}
+  h2.big{font-family:var(--disp);font-size:clamp(30px,6vw,52px);line-height:1.04;letter-spacing:-.04em;margin:0 0 14px;text-wrap:balance}
+  .lead p{max-width:32em;margin:0 0 18px;color:var(--ice);font-size:18px}
+  .bento{display:grid;gap:16px;margin-top:40px}
+  @media(min-width:860px){.bento{grid-template-columns:repeat(6,1fr)}.b-send{grid-column:span 4}.b-safe{grid-column:span 2}.b-save{grid-column:span 6}}
+  .card{position:relative;overflow:hidden;padding:28px;border-radius:28px;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);transition:border-color .3s,transform .3s}
+  .card:hover{border-color:rgba(0,229,255,.5);transform:translateY(-4px)}
+  .card::before{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;background:radial-gradient(circle,rgba(0,229,255,.18),transparent 65%);transition:transform .6s}
+  .card:hover::before{transform:scale(1.5)}
+  .ic{position:relative;width:52px;height:52px;border-radius:16px;background:var(--navy);display:grid;place-items:center;color:var(--cyan);margin-bottom:18px}
+  .card h3{position:relative;margin:0 0 8px;font:700 24px/1.15 var(--disp);letter-spacing:-.03em}
+  .card p{position:relative;margin:0;color:var(--ice);max-width:30em}
+  .b-save{display:grid;gap:22px;align-items:center}
+  @media(min-width:860px){.b-save{grid-template-columns:1fr 1fr;gap:48px;padding:36px 40px}}
+  .eg{position:relative;padding:18px;border-radius:18px;background:rgba(4,18,43,.6);border:1px solid var(--line);font-size:14px;color:var(--ice)}
+  .eg .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .eg .bar{height:10px}.eg .bar i{width:80%}
+  .js .eg .bar i{width:0;transition:width 1.8s cubic-bezier(.3,.8,.3,1) .2s}
+  .js .eg.in .bar i{width:80%}
+  .eg small{display:block;margin-top:10px;color:var(--mute)}
+  .feed{position:relative;margin-top:22px;display:grid;gap:10px;max-width:420px}
+  .feed .row{margin:0;background:rgba(4,18,43,.55);border:1px solid var(--line)}
+  .pill{margin-left:auto;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,200,87,.16);color:var(--gold);position:relative;min-width:62px;text-align:center}
+  .pill span{display:block}.pill .p2{position:absolute;inset:5px 10px;opacity:0;color:#5BE3A3}
+  .pill{animation:pillbg 6s ease-in-out infinite}
+  .pill .p1{animation:p1 6s infinite}.pill .p2{animation:p2 6s infinite}
+  @keyframes p1{0%,45%{opacity:1}52%,92%{opacity:0}100%{opacity:1}}
+  @keyframes p2{0%,45%{opacity:0}52%,92%{opacity:1}100%{opacity:0}}
+  @keyframes pillbg{0%,45%{background:rgba(255,200,87,.16)}52%,92%{background:rgba(18,183,106,.18)}100%{background:rgba(255,200,87,.16)}}
+  .shield{position:relative;width:86px;height:86px;margin:2px 0 18px}
+  .shield::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(0,229,255,.5);animation:ping 3s ease-out infinite}
+  .shield svg{position:relative;width:100%;height:100%}
+  .shield .sh{fill:rgba(0,229,255,.1);stroke:var(--cyan);stroke-width:1.6;stroke-linejoin:round}
+  .shield .ck{fill:none;stroke:var(--cyan);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:0}
+  .js .shield .ck{stroke-dashoffset:20;transition:stroke-dashoffset .8s ease .5s}
+  .js .card.in .shield .ck{stroke-dashoffset:0}
+  .card a{position:relative}
+
+  /* ---------- security steps ---------- */
+  .safe{background:var(--deep);border-block:1px solid var(--line);position:relative;overflow:hidden}
+  .safe::before{content:"";position:absolute;width:600px;height:600px;left:-260px;bottom:-300px;background:radial-gradient(circle,rgba(0,229,255,.12),transparent 65%)}
+  .split{display:grid;gap:40px;position:relative}
+  @media(min-width:900px){.split{grid-template-columns:.85fr 1.15fr;gap:80px}.split .lead{position:sticky;top:110px;align-self:start}}
+  .steps{--p:0;list-style:none;margin:0;padding:0;position:relative}
+  .steps::before,.steps::after{content:"";position:absolute;left:11px;top:8px;width:2px;border-radius:2px}
+  .steps::before{bottom:8px;background:rgba(0,229,255,.15)}
+  .steps::after{height:calc((100% - 16px)*var(--p));background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+  .steps li{position:relative;padding:0 0 36px 52px;opacity:.5;transition:opacity .5s}
+  .steps li:last-child{padding-bottom:0}
+  .steps li.on{opacity:1}
+  .steps li::before{content:"";position:absolute;left:3px;top:5px;width:18px;height:18px;border-radius:50%;background:var(--deep);border:3px solid rgba(0,229,255,.4);transition:all .4s cubic-bezier(.3,1.6,.5,1)}
+  .steps li.on::before{border-color:var(--cyan);background:var(--cyan);transform:scale(1.2);box-shadow:0 0 0 6px rgba(0,229,255,.15)}
+  .steps h3{margin:0 0 6px;font:700 22px/1.2 var(--disp);letter-spacing:-.03em}
+  .steps p{margin:0;color:var(--ice)}
+
+  /* ---------- final cta ---------- */
+  .cta{padding:80px 20px 100px}
+  .ctabox{position:relative;overflow:hidden;isolation:isolate;padding:clamp(36px,7vw,80px);border-radius:36px;border:1px solid rgba(0,229,255,.35);background:linear-gradient(135deg,#0B2E6E,#071A3D 70%)}
+  .ctabox::before{content:"";position:absolute;z-index:-1;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(0,229,255,.28),transparent 30%);animation:spin 9s linear infinite}
+  .ctabox::after{content:"";position:absolute;z-index:-1;inset:1px;border-radius:35px;background:linear-gradient(135deg,#0A2760,#061636 75%)}
+  @keyframes spin{to{transform:rotate(1turn)}}
+  .cta h2{margin:0 0 12px;font:800 clamp(36px,8vw,68px)/1 var(--disp);letter-spacing:-.045em}
+  .cta p{margin:0 0 28px;color:var(--ice);font-size:18px}
+
+  /* ---------- people scenes ---------- */
+  .scenes{display:grid;gap:16px;margin-top:36px}
+  @media(min-width:720px){.scenes{grid-template-columns:1fr 1fr;gap:20px}}
+  .scene{margin:0;overflow:hidden;border-radius:28px;border:1px solid var(--line);background:var(--deep);transition:border-color .3s,transform .3s}
+  .scene:hover{border-color:rgba(0,229,255,.5)}
+  .scene svg{background:#0B2E6E;display:block;width:100%;height:auto}
+  .scene .cap{padding:18px 24px 26px}
+  .scene h3{margin:0 0 6px;font:700 22px/1.15 var(--disp);letter-spacing:-.03em}
+  .scene p{margin:0;color:var(--ice)}
+  .br{animation:breathe 3.2s ease-in-out infinite}
+  .scene:hover .br{animation-duration:1.6s}
+  @keyframes breathe{50%{transform:translateY(-4px)}}
+  .hd{transform-box:fill-box;transform-origin:50% 100%;animation:nod 4s ease-in-out infinite}
+  @keyframes nod{30%{transform:rotate(-2.5deg)}70%{transform:rotate(2deg)}}
+  .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+  @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  .coin{animation:coin 5s ease-in infinite}
+  @keyframes coin{0%{transform:translate(0,0) scale(.5);opacity:0}8%{opacity:1}48%{transform:translate(46px,-44px) scale(1);opacity:1}56%,100%{transform:translate(46px,-44px) scale(1.2);opacity:0}}
+  .tap{transform-box:fill-box;transform-origin:center;animation:tap 5s infinite}
+  @keyframes tap{0%,20%{transform:scale(1)}25%{transform:scale(.8)}30%,100%{transform:scale(1)}}
+  .bub{transform-box:fill-box;transform-origin:center;animation:bub 5s infinite}
+  @keyframes bub{0%,52%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}65%,92%{opacity:1;transform:scale(1)}100%{opacity:0}}
+  .pulse{animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.45}}
+  .arc{stroke-dasharray:277;stroke-dashoffset:277;animation:arc 5s ease-in-out infinite}
+  @keyframes arc{0%{stroke-dashoffset:277}45%,85%{stroke-dashoffset:55}100%{stroke-dashoffset:277}}
+  .scan{animation:scan 3.2s ease-in-out infinite}
+  @keyframes scan{0%,100%{transform:translateY(0)}45%{transform:translateY(88px)}}
+  .ok{transform-box:fill-box;transform-origin:center;animation:ok 3.2s infinite}
+  @keyframes ok{0%,48%{opacity:0;transform:scale(.6)}60%,92%{opacity:1;transform:scale(1)}100%{opacity:0}}
+  .js .scene:not(.in) *{animation-play-state:paused!important}
+  .av img{object-fit:cover;width:100%;height:100%;border-radius:50%;display:block}
+  .av svg{width:100%;height:100%;border-radius:50%;display:block}
+  @media(prefers-reduced-motion:reduce){.arc{stroke-dashoffset:55}.bub,.ok{opacity:1}}
+
+  /* ---------- scroll reveal (only when JS is on) ---------- */
+  .js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+  .js .rv.in{opacity:1;transform:none}
+  .js .card.rv.in:hover{transform:translateY(-4px)}
+  @media(prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none}.js .eg .bar i{width:80%}.js .shield .ck{stroke-dashoffset:0}.steps li{opacity:1}}
+</style>
+{% endblock %}
 {% block page %}
-<h1>Send, receive and save money, with security you can feel</h1>
-<p>Klosa is a digital money app for Nigeria. Open an account, send money to other Klosa users, ask for payments, and save toward your goals.</p>
-<a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="{% url 'accounts:login' %}">Log in</a>
-<div class="pb-grid">
-  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Send and request</h2><p>Move money to other Klosa accounts in seconds, and ask friends to pay you back.</p></section>
-  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Save with a plan</h2><p>Set money aside in flexible or locked savings plans.</p></section>
-  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Built to be safe</h2><p>Fingerprint login, a transaction PIN and face verification protect your account. <a href="/security/">Read how</a>.</p></section>
+<div class="heroback">
+<div class="grid" aria-hidden="true"></div>
+<section class="w hero">
+  <div>
+    <h1 aria-label="Send, receive and save money, with security you can feel"><span class="w1"><span style="--i:0">Send,</span></span> <span class="w1"><span style="--i:1">receive</span></span> <span class="w1"><span style="--i:2">and</span></span> <span class="w1"><span style="--i:3">save</span></span> <span class="w1"><span style="--i:4">money,</span></span> <span class="w1"><span style="--i:5">with</span></span> <span class="w1"><span style="--i:6">security</span></span> <span class="w1"><span style="--i:7">you</span></span> <span class="w1"><span style="--i:8">can</span></span> <span class="w1"><span style="--i:9">feel</span></span></h1>
+    <p>Klosa is a digital money app for Nigeria. Open an account, send money to other Klosa users, ask for payments, and save toward your goals.</p>
+    <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="{% url 'accounts:login' %}">Log in</a></div>
+  </div>
+  <div class="stage" id="stage" aria-hidden="true">
+    <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+    <div class="tilt" id="tilt">
+      <div class="phone">
+        <div class="ph-top">Available balance</div>
+        <div class="bal"></div>
+        <div class="row"><span class="av"><img src="{% static 'images/people/ada-sm.jpg' %}" alt="" width="40" height="40" loading="lazy"></span><span><b>Ada Okafor</b><small>Klosa account</small></span><span class="amt">&#8358;25,000</span></div>
+        <div class="send"><span class="a">Send &#8358;25,000</span><span class="b">Sent</span></div>
+        <div class="plan">Rent plan, locked<div class="bar"><i></i></div></div>
+      </div>
+      <div class="chip sec-chip"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Fingerprint verified</div>
+      <div class="chip toast"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Ada received &#8358;25,000</div>
+    </div>
+    <span class="sample">Sample screen</span>
+  </div>
+</section>
 </div>
+
+<section class="sec w">
+  <div class="lead rv">
+    <h2 class="big">Everything you do with money, in one app</h2>
+    <p>Pay people, get paid back, and put money aside for what comes next.</p>
+  </div>
+  <div class="bento">
+    <div class="card b-send rv">
+      <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg></span>
+      <h3>Send and request</h3><p>Move money to other Klosa accounts in seconds, and ask friends to pay you back.</p>
+      <div class="feed" aria-hidden="true">
+        <div class="row"><span class="av"><img src="{% static 'images/people/tunde-sm.jpg' %}" alt="" width="40" height="40" loading="lazy"></span><span><b>Tunde</b><small>You requested &#8358;12,000</small></span><span class="pill"><span class="p1">Pending</span><span class="p2">Paid</span></span></div>
+        <div class="row"><span class="av"><img src="{% static 'images/people/chioma-sm.jpg' %}" alt="" width="40" height="40" loading="lazy"></span><span><b>Chioma</b><small>Sent you &#8358;5,000</small></span><span class="amt">+&#8358;5,000</span></div>
+      </div>
+    </div>
+    <div class="card b-safe rv" style="--d:.1s">
+      <div class="shield" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="sh" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path class="ck" d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg></div>
+      <h3>Built to be safe</h3><p>Fingerprint login, a transaction PIN and face verification protect your account. <a href="/security/">Read how</a>.</p>
+    </div>
+    <div class="card b-save rv">
+      <div>
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>
+        <h3>Save with a plan</h3><p>Set money aside in flexible or locked savings plans.</p>
+      </div>
+      <div class="eg" aria-hidden="true"><div class="top"><span>Rent plan</span><span>&#8358;480,000 of &#8358;600,000</span></div><div class="bar"><i></i></div><small>Example plan</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec w moments">
+  <div class="lead rv"><h2 class="big">Real moments, made simple</h2><p>From the market stall to the rent deadline, Klosa fits into the way you already handle money.</p></div>
+  <div class="scenes">
+    <!-- Photos from Unsplash (Unsplash License): Christopher Akinlade, Tunde Buremo, Ninthgrid, Nachristos -->
+    <figure class="scene rv" style="--d:0.0s"><svg viewBox="0 0 320 240" role="img" aria-label="A woman in a red head wrap"><title>A woman in a red head wrap</title><image href="{% static 'images/people/ada.jpg' %}" x="0" y="0" width="320" height="240" preserveAspectRatio="xMidYMid slice"/><rect width="320" height="240" fill="#04122B" opacity=".12"/><g class="bub"><rect x="180" y="24" width="124" height="30" rx="15" fill="#fff"/><circle cx="196" cy="39" r="8" fill="#12B76A"/><path d="M192 39 l3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="210" y="44" font-size="12.5" font-weight="700" fill="#04122B">Sent &#8358;25,000</text></g></svg><figcaption class="cap"><h3>Pay family in seconds</h3><p>Send money to another Klosa user and watch it land right away.</p></figcaption></figure>
+    <figure class="scene rv" style="--d:0.1s"><svg viewBox="0 0 320 240" role="img" aria-label="A pepper and tomato seller at her market stall"><title>A pepper and tomato seller at her market stall</title><image href="{% static 'images/people/market.jpg' %}" x="0" y="0" width="320" height="240" preserveAspectRatio="xMidYMid slice"/><rect width="320" height="240" fill="#04122B" opacity=".12"/><g class="bub"><rect x="186" y="58" width="126" height="30" rx="15" fill="#fff"/><circle cx="202" cy="73" r="8" fill="#12B76A"/><path d="M198 73 l3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="216" y="78" font-size="12.5" font-weight="700" fill="#04122B">Paid, thank you</text></g></svg><figcaption class="cap"><h3>Get paid at the stall</h3><p>Ask for a payment and let customers pay straight into your account.</p></figcaption></figure>
+    <figure class="scene rv" style="--d:0.0s"><svg viewBox="0 0 320 240" role="img" aria-label="A woman with long braids smiles at her phone"><title>A woman with long braids smiles at her phone</title><image href="{% static 'images/people/chioma.jpg' %}" x="0" y="0" width="320" height="240" preserveAspectRatio="xMidYMid slice"/><rect width="320" height="240" fill="#04122B" opacity=".12"/><rect x="192" y="50" width="118" height="154" rx="16" fill="#04122B" opacity=".78"/><circle cx="250" cy="104" r="44" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle class="arc" cx="250" cy="104" r="44" fill="none" stroke="#FFC857" stroke-width="10" stroke-linecap="round" transform="rotate(-90 250 104)"/><path d="M236 108 L250 94 L264 108 V122 H236Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="246" y="110" width="8" height="12" fill="#fff"/><text x="250" y="174" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Rent plan</text><text x="250" y="192" text-anchor="middle" font-size="12" fill="#9FB6E0">&#8358;480,000 of &#8358;600,000</text></svg><figcaption class="cap"><h3>Save toward the rent</h3><p>Lock money in a plan so it is there when the bill is due.</p></figcaption></figure>
+    <figure class="scene rv" style="--d:0.1s"><svg viewBox="0 0 320 240" role="img" aria-label="A young man smiles at the camera for a face check"><title>A young man smiles at the camera for a face check</title><image href="{% static 'images/people/tunde.jpg' %}" x="0" y="0" width="320" height="240" preserveAspectRatio="xMidYMid slice"/><rect width="320" height="240" fill="#04122B" opacity=".12"/><g fill="none" stroke="#00E5FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M108 66V50h16M212 66V50h-16M108 148v16h16M212 148v16h-16"/></g><g class="scan"><rect x="112" y="56" width="96" height="3" rx="1.5" fill="#00E5FF"/><rect x="112" y="46" width="96" height="14" fill="#00E5FF" opacity=".14"/></g><g class="ok"><rect x="190" y="22" width="110" height="30" rx="15" fill="#fff"/><circle cx="206" cy="37" r="8" fill="#12B76A"/><path d="M202 37 l3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="220" y="42" font-size="12.5" font-weight="700" fill="#04122B">Verified</text></g></svg><figcaption class="cap"><h3>Prove it is you</h3><p>A short face check keeps your account yours.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="safe"><div class="sec w"><div class="split">
+  <div class="lead rv">
+    <h2 class="big">How Klosa protects your account</h2>
+    <p>Security is part of every step, from signing in to paying someone.</p>
+    <a class="pb-cta ghost" href="/security/">See all security features</a>
+  </div>
+  <ol class="steps" id="steps">
+    <li><h3>Sign in with your fingerprint</h3><p>Use a passkey or fingerprint instead of a password anyone can guess.</p></li>
+    <li><h3>Approve payments with your PIN</h3><p>Every payment is protected by your own transaction PIN.</p></li>
+    <li><h3>Prove it is you with a face check</h3><p>A short face check confirms that the person using an account is its owner.</p></li>
+    <li><h3>Two people approve staff actions</h3><p>Staff actions that move money need two different people, and every action is recorded.</p></li>
+  </ol>
+</div></div></section>
+
+<section class="w cta">
+  <div class="ctabox rv">
+    <h2>Get closer to your assets.</h2>
+    <p>Open a Klosa account and start sending, receiving and saving.</p>
+    <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="{% url 'accounts:login' %}">Log in</a></div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* reveal on scroll */
+  var els=document.querySelectorAll('.rv,.eg,.card');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.2});
+    els.forEach(function(el){io.observe(el)});
+  }else{els.forEach(function(el){el.classList.add('in')})}
+  /* phone tilt follows pointer */
+  var st=document.getElementById('stage'),t=document.getElementById('tilt');
+  if(st&&t&&!rm&&matchMedia('(hover:hover)').matches){
+    st.addEventListener('pointermove',function(e){var r=st.getBoundingClientRect();
+      var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+      t.style.setProperty('--ry',(x*16)+'deg');t.style.setProperty('--rx',(-y*12)+'deg')});
+    st.addEventListener('pointerleave',function(){t.style.setProperty('--ry','0deg');t.style.setProperty('--rx','0deg')});
+  }
+  /* security timeline fills as you scroll */
+  var s=document.getElementById('steps');
+  if(s){var li=[].slice.call(s.children),tick=false;
+    function run(){tick=false;var vh=innerHeight,line=vh*.62,r=s.getBoundingClientRect();
+      s.style.setProperty('--p',Math.max(0,Math.min(1,(line-r.top)/r.height)).toFixed(3));
+      li.forEach(function(l){l.classList.toggle('on',l.getBoundingClientRect().top<line)})}
+    addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run)}},{passive:true});
+    addEventListener('resize',run);run();}
+})();
+</script>
 {% endblock %}

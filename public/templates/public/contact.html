@@ -1,0 +1,35 @@
+{% extends 'public/layout.html' %}
+{% block mainclass %}pb-inner{% endblock %}
+{% block extra_css %}{{ block.super }}
+{% include 'public/_inner_css.html' %}
+<style>
+  .cwrap{display:grid;gap:16px;padding-bottom:72px}
+  @media(min-width:800px){.cwrap{grid-template-columns:repeat(3,1fr)}}
+  .cwrap .card h3{font-size:22px}
+  .cwrap .card a{font-weight:600;word-break:break-word}
+  .reach{margin-top:10px!important;color:var(--mute)!important;font-size:14px}
+</style>
+{% endblock %}
+{% block page %}
+<div class="heroback">
+<div class="grid" aria-hidden="true"></div>
+<section class="w ph">
+  <div>
+    <span class="eyebrow">Contact</span>
+    <h1 data-split>We would love to hear from you</h1>
+    <p class="sub">Questions about your account, a payment, or how Klosa works? Reach us by email, phone or in person in Lagos.</p>
+  </div>
+</section>
+</div>
+
+<section class="w cwrap">
+  <div class="card rv"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><h3>Email</h3><p><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p><p class="reach">Best for account questions and enquiries.</p></div>
+  <div class="card rv" style="--d:.08s"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span><h3>Phone</h3><p><a href="tel:{{ contact_phone_href }}">{{ contact_phone }}</a></p><p class="reach">Call us for urgent help.</p></div>
+  <div class="card rv" style="--d:.16s"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><h3>Visit us</h3><p>Kelohim Innovation<br>{{ contact_address }}</p><p class="reach">RC 7360970</p></div>
+</section>
+<section class="w cta" style="padding-top:0"><div class="ctabox rv">
+  <h2>Spotted something odd?</h2><p>Never share your PIN or password, not even with us. If something looks wrong, tell us straight away.</p>
+  <div class="acts"><a class="pb-cta" href="mailto:{{ contact_email }}">Email us</a><a class="pb-cta ghost" href="/security/">How we protect you</a></div>
+</div></section>
+{% include 'public/_inner_js.html' %}
+{% endblock %}

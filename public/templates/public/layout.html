@@ -12,26 +12,65 @@
 {% if jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
 {% endblock %}
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
 <style>
-  .pb{max-width:760px;margin:0 auto;padding:18px 18px 60px;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
-  .pb a{color:#00E5FF}
-  .pb-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
-  .pb-nav nav{display:flex;gap:16px;font-size:14px}.pb-nav nav a{text-decoration:none}
-  .pb h1{font-size:clamp(28px,7vw,44px);line-height:1.15;margin:18px 0 12px}
-  .pb h2{font-size:20px;margin:26px 0 8px}.pb p{color:#C8D6F2;margin:0 0 14px}
-  .pb-cta{display:inline-block;margin:6px 10px 6px 0;padding:13px 24px;border-radius:99px;font-weight:700;text-decoration:none;color:#061B3D!important;background:linear-gradient(135deg,#00E5FF,#5FF1FF)}
-  .pb-cta.ghost{background:transparent;color:#00E5FF!important;border:1px solid rgba(0,229,255,.5)}
-  .pb-grid{display:grid;gap:12px;margin:18px 0}@media(min-width:620px){.pb-grid{grid-template-columns:repeat(3,1fr)}}
-  .pb-card{padding:16px;border-radius:18px;background:rgba(11,46,110,.55);border:1px solid rgba(255,255,255,.1)}
-  .pb-card h3{margin:0 0 6px;font-size:16px}.pb-card p{margin:0;font-size:14px}
-  .pb-foot{margin-top:40px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:#9FB6E0}
+  :root{--ink:#04122B;--deep:#071A3D;--navy:#0B2E6E;--cyan:#00E5FF;--ice:#C8D6F2;--mute:#9FB6E0;--gold:#FFC857;--ok:#12B76A;--line:rgba(255,255,255,.12);--disp:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  html{scroll-behavior:smooth}
+  .pb{min-height:100vh;overflow-x:clip;background:var(--ink);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+  .pb a{color:var(--cyan)}
+  .pb a:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+  .pb-nav{position:sticky;top:0;z-index:20;background:rgba(4,18,43,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:background .3s,border-color .3s}
+  .pb-nav.scrolled{background:rgba(4,18,43,.88);border-color:var(--line)}
+  .pb-nav .in{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .pb .brand{display:flex;align-items:center;gap:10px;font:800 22px/1 var(--disp);letter-spacing:-.03em;color:#fff;text-decoration:none;flex:none}
+  .brand img{width:32px;height:32px;border-radius:9px;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+  .brand:hover img{transform:rotate(-12deg) scale(1.08)}
+  .pb .pb-nav nav{display:flex;align-items:center;gap:22px;font-size:15px;width:auto!important;flex:none!important;margin-left:auto}
+  .pb-nav nav a{color:var(--ice);text-decoration:none;position:relative}
+  .pb-nav nav a:not(.login)::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--cyan);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+  .pb-nav nav a:not(.login):hover{color:#fff}
+  .pb-nav nav a:not(.login):hover::after{transform:scaleX(1)}
+  .pb .pb-nav nav a.login{padding:9px 18px;border-radius:12px;border:1px solid rgba(0,229,255,.5);color:var(--cyan);white-space:nowrap;width:auto;flex:none;transition:background .2s,color .2s,box-shadow .2s}
+  .pb-nav nav a.login:hover{background:var(--cyan);color:var(--ink);box-shadow:0 8px 24px -8px rgba(0,229,255,.7)}
+  @media(max-width:620px){.pb-nav .hide-s{display:none}}
+  .pb-cta{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:16px;font-weight:700;font-size:16px;text-decoration:none;color:var(--ink)!important;background:var(--cyan);transition:transform .2s,box-shadow .2s,background .2s}
+  .pb-cta::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);transform:translateX(-120%)}
+  .pb-cta:hover{transform:translateY(-3px);box-shadow:0 14px 34px -8px rgba(0,229,255,.65)}
+  .pb-cta:hover::after{transform:translateX(120%);transition:transform .7s}
+  .pb-cta:active{transform:translateY(0) scale(.98)}
+  .pb-cta.ghost{background:transparent;color:var(--cyan)!important;border:1px solid rgba(0,229,255,.5)}
+  .pb-cta.ghost::after{display:none}
+  .pb-cta.ghost:hover{background:rgba(0,229,255,.1);box-shadow:none}
+  .pb-doc{max-width:760px;margin:0 auto;padding:28px 20px 70px}
+  .pb-doc h1{font-family:var(--disp);font-size:clamp(30px,7vw,48px);line-height:1.1;letter-spacing:-.03em;margin:18px 0 16px;text-wrap:balance}
+  .pb-doc p{color:var(--ice);margin:0 0 14px;font-size:17px}
+  .pb .pb-foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px;background:linear-gradient(transparent,rgba(0,229,255,.04))}
+  .pb-foot .in{max-width:1080px;margin:0 auto;padding:28px 20px 40px;display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between}
+  .pb-foot nav{display:flex;gap:20px;flex-wrap:wrap}
+  .pb .pb-foot a{color:var(--ice);text-decoration:none;transition:color .2s}
+  .pb .pb-foot a:hover{color:var(--cyan)}
+  @media(prefers-reduced-motion:reduce){.pb *,.pb *::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 {% endblock %}
 {% block content %}
 <div class="pb">
-  <header class="pb-nav"><a href="/" aria-label="Klosa home" style="font-weight:800;font-size:20px;color:#fff;text-decoration:none">Klosa</a>
-    <nav aria-label="Main"><a href="/about/">About</a><a href="/security/">Security</a><a href="/contact/">Contact</a><a href="{% url 'accounts:login' %}">Log in</a></nav></header>
-  <main>{% block page %}{% endblock %}</main>
-  <footer class="pb-foot">Klosa is a product of Kelohim Innovation, RC 7360970, Lagos, Nigeria.</footer>
+  <header class="pb-nav" id="pbnav"><div class="in">
+    <a class="brand" href="/" aria-label="Klosa home"><img src="{% static 'images/klosa-192.png' %}" alt="" width="32" height="32">Klosa</a>
+    <nav aria-label="Main"><a class="hide-s" href="/about/">About</a><a class="hide-s" href="/security/">Security</a><a class="hide-s" href="/contact/">Contact</a><a class="login" href="{% url 'accounts:login' %}">Log in</a></nav>
+  </div></header>
+  <main id="main" class="{% block mainclass %}pb-doc{% endblock %}">{% block page %}{% endblock %}</main>
+  <footer class="pb-foot"><div class="in">
+    <span>Klosa is a product of Kelohim Innovation, RC 7360970, Lagos, Nigeria.</span>
+    <nav aria-label="Footer"><a href="/about/">About</a><a href="/security/">Security</a><a href="/contact/">Contact</a><a href="{% url 'accounts:login' %}">Log in</a></nav>
+  </div></footer>
 </div>
+<script>
+(function(){
+  var nav=document.getElementById('pbnav');
+  function f(){nav.classList.toggle('scrolled',window.scrollY>8)}
+  f();addEventListener('scroll',f,{passive:true});
+})();
+</script>
 {% endblock %}
