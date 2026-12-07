@@ -29,7 +29,12 @@ HOME = {"path": "/", "title": "Klosa: send, receive and save money in Nigeria",
 
 
 def _base():
-    return settings.SITE_URL.rstrip("/")
+    url = settings.SITE_URL.strip().rstrip("/")
+    # guard against a missing colon, e.g. "https//example.com"
+    for scheme in ("https", "http"):
+        if url.startswith(scheme + "//"):
+            url = scheme + "://" + url[len(scheme) + 2:]
+    return url
 
 
 def _ctx(page, **extra):
@@ -62,7 +67,7 @@ def page(request, key):
 
 @require_GET
 def robots(request):
-    lines = ["User-agent: *", "Allow: /$", "Allow: /about/", "Allow: /security/", "Allow: /contact/", "Allow: /static/",
+    lines = ["User-agent: *", "Allow: /$", "Allow: /about/", "Allow: /security/", "Allow: /contact/", "Allow: /sitemap.xml", "Allow: /static/",
              "Disallow: /", "", f"Sitemap: {_base()}/sitemap.xml"]       # the admin address is deliberately not listed
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
 
