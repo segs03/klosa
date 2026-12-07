@@ -32,7 +32,7 @@ TILES = [
          waiting("accounts.models.KYCApplication", status__in=("pending", "under_review"))),
     Tile("Face checks", "face_auth:queue", "fa-face-smile", ("face_auth.review_facesession",), "People and identity",
          waiting("face_auth.models.FaceSession", status="review")),
-    Tile("Address proofs", "accounts:address_queue", "fa-location-dot", ("accounts.review_addressproof",), "People and identity",
+    Tile("Address proofs", "accounts:address_staff", "fa-location-dot", ("accounts.review_addressproof",), "People and identity",
          waiting("accounts.models.AddressProof", status="pending")),
     Tile("Customers", "backoffice:customers", "fa-users", ("backoffice.view_customers",), "People and identity"),
     # Money and cash
