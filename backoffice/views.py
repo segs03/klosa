@@ -32,6 +32,10 @@ from face_auth.models import FaceSession
 
 from accounts.credit_settlement import decide as settle_decide, propose as settle_propose
 
+from . import registry
+from .models import SecurityEvent
+from django.conf import settings
+
 
 
 
@@ -51,57 +55,28 @@ def _problem(e):
     return str(e) or "Not allowed."
 
 
+
+
 @login_required
 def home(request):
-    u = request.user
-    need(u)                                                 # staff only; the tiles depend on permissions
-    has = u.has_perm
-    tiles = []
-    if has("accounts.review_kycapplication"):
-        tiles.append(("ID reviews", KYCApplication.objects.filter(status__in=("pending", "under_review")).count(),
-                      "accounts:kyc_staff", "fa-id-card"))
-    if has("cards.approve_cardorder"):
-        tiles.append(("Card requests", CardOrder.objects.filter(status__in=("pending", "approved", "failed")).count(),
-                      "backoffice:cards", "fa-credit-card"))
-    credit = 0
-    if has("accounts.assess_creditapplication"):
-        credit += CreditApplication.objects.filter(status="pending").count()
-    if has("accounts.approve_creditapplication"):
-        credit += CreditApplication.objects.filter(status="assessed").count()
-    if has("accounts.assess_creditapplication") or has("accounts.approve_creditapplication"):
-        tiles.append(("Credit applications", credit, "backoffice:credit", "fa-hand-holding-dollar"))
-    if has("treasury.approve_cash"):
-        tiles.append(("Cash deposits", CashRequest.objects.filter(status="pending").count(),
-                      "backoffice:cash", "fa-money-bill-wave"))
-    if has("treasury.record_cash"):
-        tiles.append(("Record cash in", None, "treasury:cash_in", "fa-plus"))
-    if has("treasury.pay_cashout"):
-        tiles.append(("Pay out cash", None, "treasury:pay", "fa-arrow-up-from-bracket"))
-    if has("backoffice.view_customers"):
-        tiles.append(("Customers", None, "backoffice:customers", "fa-users"))
-    if has("backoffice.view_operations"):
-        cutoff = timezone.now() - timedelta(minutes=30)
-        n = (BillPayment.objects.filter(status="processing", created_at__lt=cutoff).count()
-             + Withdrawal.objects.filter(status="processing", created_at__lt=cutoff).count()
-             + Deposit.objects.filter(status="review").count())
-        tiles.append(("Needs attention", n, "backoffice:ops", "fa-triangle-exclamation"))
-    if has("backoffice.view_audit"):
-        tiles.append(("Audit log", None, "backoffice:audit", "fa-clipboard-list"))
-    
-    if has("accounts.review_facecheck"):
-        tiles.append(("Face checks", FaceSession.objects.filter(status="review").count(), "face_auth:queue", "fa-face-smile"))
-        
-    if has("funding.confirm_contributionintent"):
-        tiles.append(("Deposit notices", ContributionIntent.objects.filter(status="pending").count(), "funding:intents", "fa-coins"))
-        
-    if has("funding.verify_capitalcontribution"):
-        tiles.append(("Verify contributions", CapitalContribution.objects.filter(source_type="investor", verified=False).count(), "funding:contributions", "fa-scale-balanced"))
-    
-    if has("funding.view_fundingperiod"):
-        tiles.append(("Funding periods", None, "funding:periods", "fa-calendar-days"))
-    
-    return render(request, "backoffice/home.html", {"tiles": tiles})
+    need(request.user)                                  # staff only; the tiles depend on permissions
+    groups = {}
+    for t in registry.visible_tiles(request.user):
+        groups.setdefault(t["group"], []).append(t)
+    return render(request, "backoffice/home.html", {
+        "groups": groups, "is_admin": request.user.is_superuser, "admin_url": "/" + settings.ADMIN_URL})
+ 
 
+@login_required
+def security_events(request):
+    need(request.user, "backoffice.view_audit")
+    only = request.GET.get("event", "")
+    qs = SecurityEvent.objects.select_related("user")
+    if only:
+        qs = qs.filter(event=only)
+    return render(request, "backoffice/security.html", {"events": qs[:200], "only": only})
+            
+                      
 
 # ------------------------------------------------------------------ cards
 @login_required

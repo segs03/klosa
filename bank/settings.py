@@ -420,6 +420,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "django.contrib.sites", 
+    "django.contrib.sitemaps",
 
     "accounts",
     "transactions",
@@ -435,14 +437,18 @@ INSTALLED_APPS = [
     "notices",
     "face_auth",
     'assetfund',
+    'public',
 
     "fontawesomefree",
 ]
+
+SITE_ID = 1
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "accounts.security.SecurityHeadersMiddleware",
+    "public.middleware.NoIndexMiddleware",
     "accounts.security.RealIPMiddleware",
 
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -621,3 +627,10 @@ LOGGING = {
 
 
 MEDIA_URL = "/media/"
+
+
+# ===========================================================
+# 22.  GOOGLE 
+#==========================================================
+
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION")      # the token Search Console gives you, optional

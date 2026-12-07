@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block meta %}
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Klosa">
+<meta property="og:title" content="{{ title }}"><meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}"><meta property="og:image" content="{{ site }}{% static 'images/klosa-192.png' %}">
+<meta name="twitter:card" content="summary">
+{% if verify %}<meta name="google-site-verification" content="{{ verify }}">{% endif %}
+{% if jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
+{% endblock %}
+{% block extra_css %}
+<style>
+  .pb{max-width:760px;margin:0 auto;padding:18px 18px 60px;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+  .pb a{color:#00E5FF}
+  .pb-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
+  .pb-nav nav{display:flex;gap:16px;font-size:14px}.pb-nav nav a{text-decoration:none}
+  .pb h1{font-size:clamp(28px,7vw,44px);line-height:1.15;margin:18px 0 12px}
+  .pb h2{font-size:20px;margin:26px 0 8px}.pb p{color:#C8D6F2;margin:0 0 14px}
+  .pb-cta{display:inline-block;margin:6px 10px 6px 0;padding:13px 24px;border-radius:99px;font-weight:700;text-decoration:none;color:#061B3D!important;background:linear-gradient(135deg,#00E5FF,#5FF1FF)}
+  .pb-cta.ghost{background:transparent;color:#00E5FF!important;border:1px solid rgba(0,229,255,.5)}
+  .pb-grid{display:grid;gap:12px;margin:18px 0}@media(min-width:620px){.pb-grid{grid-template-columns:repeat(3,1fr)}}
+  .pb-card{padding:16px;border-radius:18px;background:rgba(11,46,110,.55);border:1px solid rgba(255,255,255,.1)}
+  .pb-card h3{margin:0 0 6px;font-size:16px}.pb-card p{margin:0;font-size:14px}
+  .pb-foot{margin-top:40px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:#9FB6E0}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pb">
+  <header class="pb-nav"><a href="/" aria-label="Klosa home" style="font-weight:800;font-size:20px;color:#fff;text-decoration:none">Klosa</a>
+    <nav aria-label="Main"><a href="/about/">About</a><a href="/security/">Security</a><a href="/contact/">Contact</a><a href="{% url 'accounts:login' %}">Log in</a></nav></header>
+  <main>{% block page %}{% endblock %}</main>
+  <footer class="pb-foot">Klosa is a product of Kelohim Innovation, RC 7360970, Lagos, Nigeria.</footer>
+</div>
+{% endblock %}
