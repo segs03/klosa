@@ -15,6 +15,7 @@ urlpatterns = [
     path("customers/", views.customers, name="customers"),
     path("customers/<int:pk>/", views.customer_detail, name="customer"),
     path("operations/", views.operations, name="ops"),
-    path("audit/", views.audit, name="audit"),    path("settlements/", views.settlements, name="settlements"),
+    path("audit/", views.audit, name="audit"),    
+    path("settlements/", views.settlements, name="settlements"),
     path("security/", views.security_events, name="security"),
 ]
