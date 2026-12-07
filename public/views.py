@@ -3,7 +3,7 @@ import json
 from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 PAGES = {
     "about": {"path": "/about/", "title": "About Klosa | Kelohim Innovation",
@@ -65,14 +65,14 @@ def page(request, key):
     return render(request, "public/simple.html", _ctx(p, heading=p["heading"], paragraphs=p["paragraphs"]))
 
 
-@require_GET
+@require_safe
 def robots(request):
     lines = ["User-agent: *", "Allow: /$", "Allow: /about/", "Allow: /security/", "Allow: /contact/", "Allow: /sitemap.xml", "Allow: /static/",
              "Disallow: /", "", f"Sitemap: {_base()}/sitemap.xml"]       # the admin address is deliberately not listed
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
 
 
-@require_GET
+@require_safe
 def sitemap(request):
     urls = [HOME["path"]] + [p["path"] for p in PAGES.values()]
     body = "".join(f"<url><loc>{_base()}{u}</loc></url>" for u in urls)
