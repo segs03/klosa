@@ -1,0 +1,24 @@
+<script>
+(function(){
+  var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* split hero headline into animated words */
+  var h=document.querySelector('[data-split]');
+  if(h&&!rm){var txt=h.textContent.trim().replace(/\s+/g,' ');h.setAttribute('aria-label',txt);h.innerHTML='';
+    txt.split(' ').forEach(function(w,i){var o=document.createElement('span');o.className='w1';o.setAttribute('aria-hidden','true');
+      var s=document.createElement('span');s.style.setProperty('--i',i);s.textContent=w;o.appendChild(s);h.appendChild(o);h.appendChild(document.createTextNode(' '))})}
+  /* reveal on scroll */
+  var els=document.querySelectorAll('.rv,.in-view');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.2});
+    els.forEach(function(el){io.observe(el)});
+  }else{els.forEach(function(el){el.classList.add('in')})}
+  /* timeline fills as you scroll */
+  var s=document.getElementById('steps');
+  if(s){var li=[].slice.call(s.children),tick=false;
+    function run(){tick=false;var line=innerHeight*.62,r=s.getBoundingClientRect();
+      s.style.setProperty('--p',Math.max(0,Math.min(1,(line-r.top)/r.height)).toFixed(3));
+      li.forEach(function(l){l.classList.toggle('on',l.getBoundingClientRect().top<line)})}
+    addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(run)}},{passive:true});
+    addEventListener('resize',run);run();}
+})();
+</script>

@@ -24,6 +24,8 @@ PAGES = {
                 "paragraphs": ["Kelohim Innovation, Mosobalaje Street, Kola, Lagos, Nigeria.",
                                "Phone: +234 913 268 1864. Email: kelohim.innovation@gmail.com."]},
 }
+CONTACT = {"contact_email": "kelohim.innovation@gmail.com", "contact_phone": "+234 913 268 1864",
+           "contact_phone_href": "+2349132681864", "contact_address": "Mosobalaje Street, Kola, Lagos, Nigeria"}
 HOME = {"path": "/", "title": "Klosa: send, receive and save money in Nigeria",
         "description": "Open a Klosa account to send and receive money, request payments and save toward your goals, secured by fingerprint login and face verification."}
 
@@ -62,7 +64,8 @@ def home(request):
 
 def page(request, key):
     p = PAGES[key]
-    return render(request, "public/simple.html", _ctx(p, heading=p["heading"], paragraphs=p["paragraphs"]))
+    # about/security/contact each have a designed template (public/<key>.html)
+    return render(request, f"public/{key}.html", _ctx(p, heading=p["heading"], paragraphs=p["paragraphs"], **CONTACT))
 
 
 @require_safe

@@ -1,0 +1,67 @@
+{% extends 'public/layout.html' %}
+{% block mainclass %}pb-inner{% endblock %}
+{% block extra_css %}{{ block.super }}
+{% include 'public/_inner_css.html' %}
+<style>
+  .vault{position:relative;display:grid;place-items:center;min-height:320px}
+  .vault .p{position:absolute;top:50%;left:50%;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;border:1px solid rgba(0,229,255,.4);animation:ping 4s ease-out infinite}
+  .vault .p:nth-child(2){animation-delay:1.33s}.vault .p:nth-child(3){animation-delay:2.66s}
+  @keyframes ping{from{transform:scale(.6);opacity:.9}to{transform:scale(1.8);opacity:0}}
+  .vault svg{position:relative;width:190px;height:190px;filter:drop-shadow(0 0 34px rgba(0,229,255,.35));animation:bob 5s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+  .vault .sh{fill:rgba(0,229,255,.1);stroke:var(--cyan);stroke-width:1.2;stroke-linejoin:round}
+  .vault .ck{fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:0;animation:draw 4s ease-in-out infinite}
+  @keyframes draw{0%{stroke-dashoffset:20}35%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:20}}
+  .layers{display:grid;gap:16px;margin-top:36px}
+  @media(min-width:760px){.layers{grid-template-columns:1fr 1fr}}
+  .layer .tag{position:relative;display:inline-block;margin-bottom:14px;padding:4px 12px;border-radius:99px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  .tips{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:12px;max-width:640px}
+  .tips li{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ice);transition:border-color .3s,transform .3s}
+  .tips li:hover{border-color:rgba(0,229,255,.5);transform:translateX(4px)}
+  .tips i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+  @media(prefers-reduced-motion:reduce){.vault *{animation:none!important}}
+</style>
+{% endblock %}
+{% block page %}
+<div class="heroback">
+<div class="grid" aria-hidden="true"></div>
+<section class="w ph two">
+  <div>
+    <span class="eyebrow">Security</span>
+    <h1 data-split>Security you can feel, at every step</h1>
+    <p class="sub">From signing in to paying someone, Klosa checks that it is really you. Here is how your account is protected.</p>
+    <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="/contact/">Report a concern</a></div>
+  </div>
+  <div class="vault" aria-hidden="true">
+    <span class="p"></span><span class="p"></span><span class="p"></span>
+    <svg viewBox="0 0 24 24"><path class="sh" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path class="ck" d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>
+  </div>
+</section>
+</div>
+
+<section class="sec w">
+  <div class="lead rv"><h2 class="big">Four layers around your money</h2><p>Each one covers a different moment, so no single slip leaves your account open.</p></div>
+  <div class="layers">
+    <div class="card layer rv"><span class="tag">Sign in</span><h3>Fingerprint or passkey</h3><p>Use a passkey or fingerprint instead of a password anyone can guess.</p></div>
+    <div class="card layer rv" style="--d:.08s"><span class="tag">Pay</span><h3>Your transaction PIN</h3><p>Every payment is protected by your own transaction PIN.</p></div>
+    <div class="card layer rv"><span class="tag">Verify</span><h3>Face check</h3><p>A short face check confirms that the person using an account is its owner.</p></div>
+    <div class="card layer rv" style="--d:.08s"><span class="tag">Oversight</span><h3>Two-person approval</h3><p>Staff actions that move money need two different people, and every action is recorded.</p></div>
+  </div>
+</section>
+
+<section class="band"><div class="sec w"><div class="split">
+  <div class="lead rv"><h2 class="big">What you can do to stay safe</h2><p>Klosa does its part. A few habits make your account harder to break into.</p></div>
+  <ul class="tips">
+    <li class="rv"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Keep your transaction PIN to yourself. Nobody from Klosa will ask for it.</li>
+    <li class="rv" style="--d:.06s"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Turn on fingerprint or passkey sign-in on your phone.</li>
+    <li class="rv" style="--d:.12s"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Check the name on a payment before you approve it.</li>
+    <li class="rv" style="--d:.18s"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>If something looks wrong, contact us straight away.</li>
+  </ul>
+</div></div></section>
+
+<section class="w cta"><div class="ctabox rv">
+  <h2>Money that stays yours.</h2><p>Open a Klosa account and see the protection for yourself.</p>
+  <div class="acts"><a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="{% url 'accounts:login' %}">Log in</a></div>
+</div></section>
+{% include 'public/_inner_js.html' %}
+{% endblock %}
