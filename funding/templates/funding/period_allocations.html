@@ -5,6 +5,9 @@
   <h2>Investor allocations</h2>
   <p>{{ period.start_date|date:"M d, Y" }} – {{ period.end_date|date:"M d, Y" }} · {{ period.get_status_display }}</p>
   <p><a href="{% url 'funding:periods' %}">← All periods</a></p>
+  {% if ledger_result %}<p>The ledger shows income of ₦{{ ledger_result.income|floatformat:"2g" }} and expenses of
+     ₦{{ ledger_result.expenses|floatformat:"2g" }} for this period, a result of
+     <b>₦{{ ledger_result.result|floatformat:"2g" }}</b>. This is for reference. Enter the approved figure below.</p>{% endif %}
 
   {% if period.status == "review" and perms.funding.propose_investorallocation %}
   <h3>Propose allocations</h3>

@@ -4,15 +4,23 @@
 {% include "biller/_style.html" %}
 <section class="bl">
   <header class="bl-head"><div><h1>Staff console</h1><p>{{ request.user.get_full_name|default:request.user.username }}</p></div></header>
-  <div class="bl-grid">
-    {% for t in tiles %}
-    <a class="bl-tile" href="{% url t.2 %}">
-      <span class="bl-ico"><i class="fa-solid {{ t.3 }}"></i></span><b>{{ t.0 }}</b>
-      <small>{% if t.1 is not None %}{{ t.1 }} waiting{% else %}Open{% endif %}</small>
-      {% if t.1 %}<span class="bl-lock" style="background:rgba(0,229,255,.16);color:#00E5FF">{{ t.1 }}</span>{% endif %}
-    </a>
-    {% empty %}<p style="color:#9FB6E0">No tools are assigned to your role yet. Ask an administrator.</p>{% endfor %}
-  </div>
+  {% for group, tiles in groups.items %}
+    <h2>{{ group }}</h2>
+    <div class="bl-grid" style="margin-top:0">
+      {% for t in tiles %}
+      <a class="bl-tile" href="{{ t.href }}" data-r style="--d:{{ forloop.counter0 }}">
+        <span class="bl-ico"><i class="fa-solid {{ t.icon }}"></i></span><b>{{ t.title }}</b>
+        <small>{% if t.count is not None %}{{ t.count }} waiting{% else %}Open{% endif %}</small>
+        {% if t.count %}<span class="bl-lock" style="background:rgba(0,229,255,.16);color:#00E5FF">{{ t.count }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  {% empty %}<p style="color:#9FB6E0">No tools are assigned to your role yet. Ask an administrator.</p>{% endfor %}
+  {% if is_admin %}<h2>Administration</h2>
+    <div class="bl-grid" style="margin-top:0">
+      <a class="bl-tile" href="{{ admin_url }}"><span class="bl-ico"><i class="fa-solid fa-gear"></i></span><b>Admin site</b><small>Investors, agreements, roles</small></a>
+      <a class="bl-tile" href="/accounts/staff/new/"><span class="bl-ico"><i class="fa-solid fa-user-plus"></i></span><b>New staff</b><small>Create a staff login</small></a>
+    </div>{% endif %}
   <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="bl-btn ghost" type="submit">Log out</button></form>
 </section>
 {% endblock %}

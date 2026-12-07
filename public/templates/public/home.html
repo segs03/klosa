@@ -1,0 +1,11 @@
+{% extends 'public/layout.html' %}
+{% block page %}
+<h1>Send, receive and save money, with security you can feel</h1>
+<p>Klosa is a digital money app for Nigeria. Open an account, send money to other Klosa users, ask for payments, and save toward your goals.</p>
+<a class="pb-cta" href="{% url 'accounts:signup' %}">Open an account</a><a class="pb-cta ghost" href="{% url 'accounts:login' %}">Log in</a>
+<div class="pb-grid">
+  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Send and request</h2><p>Move money to other Klosa accounts in seconds, and ask friends to pay you back.</p></section>
+  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Save with a plan</h2><p>Set money aside in flexible or locked savings plans.</p></section>
+  <section class="pb-card"><h2 style="font-size:16px;margin:0 0 6px">Built to be safe</h2><p>Fingerprint login, a transaction PIN and face verification protect your account. <a href="/security/">Read how</a>.</p></section>
+</div>
+{% endblock %}

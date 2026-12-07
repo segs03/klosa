@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Security events{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<section class="bl">
+  {% include "backoffice/_head.html" with title="Security events" sub="Logins, failures and 2FA" %}
+  <div class="bl-chips" style="margin-bottom:12px">
+    <a class="bl-chip-s processing" href="?">All</a>
+    <a class="bl-chip-s processing" href="?event=login_failed">Failed logins</a>
+    <a class="bl-chip-s processing" href="?event=2fa_failed">Failed 2FA</a>
+  </div>
+  {% for e in events %}<div class="bl-row"><div class="grow"><b>{{ e.event }}</b><small>{{ e.username|default:e.user }} · {{ e.ip|default:"-" }} · {{ e.created_at|date:"d M, H:i" }}</small></div></div>
+  {% empty %}<p class="bl-hint">Nothing yet.</p>{% endfor %}
+</section>
+{% endblock %}
