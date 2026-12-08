@@ -1,9 +1,10 @@
-p{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% load humanize %}
 {% block title %}{{ label }} - Klosa Bank{% endblock %}
 {% block content %}
 {% include "biller/_style.html" %}
-<section class="bl">
+<section class="bl" id="blRoot">
+  {% if order.status == 'processing' %}<script>try{if(sessionStorage.getItem("blpoll{{ order.reference }}"))document.getElementById("blRoot").classList.add("still")}catch(e){}</script>{% endif %}
 
   <div class="bl-hero" data-r style="--d:0">
     <div class="bl-badge {{ order.status }}">
@@ -11,14 +12,14 @@ p{% extends 'base.html' %}
       {% elif order.status == 'reversed' %}<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
       {% else %}<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>{% endif %}
     </div>
-    <h1 style="margin:0">{% if order.status == 'completed' %}Payment successful{% elif order.status == 'reversed' %}Payment refunded{% else %}Processing{% endif %}</h1>
-    <p class="bl-amt">₦{{ total|floatformat:2|intcomma }}</p>
-    {% if order.status == 'processing' %}<p style="color:#9FB6E0;font-size:14px">Your money is held while we confirm with the provider. This usually takes under a minute.</p>{% endif %}
-    {% if order.status == 'reversed' %}<p style="color:#9FB6E0;font-size:14px">The provider could not complete this payment, so your money is back in your account.</p>{% endif %}
+    <h1>{% if order.status == 'completed' %}Payment successful{% elif order.status == 'reversed' %}Payment refunded{% else %}Processing{% endif %}</h1>
+    <div class="bl-amt" id="blAmt" data-amt="{{ total|stringformat:'.2f' }}">₦{{ total|floatformat:2|intcomma }}</div>
+    {% if order.status == 'processing' %}<p>Your money is held while we confirm with the provider. This usually takes under a minute.</p><div class="bl-bar" aria-hidden="true"></div>{% endif %}
+    {% if order.status == 'reversed' %}<p>The provider could not complete this payment, so your money is back in your account.</p>{% endif %}
   </div>
 
   {% if order.status == 'completed' and order.token %}
-    <div class="bl-token" data-r style="--d:1"><span><small style="color:#9FB6E0">Your token or PIN</small><br><b id="blTok">{{ order.token }}</b></span><button type="button" class="bl-link" id="blCopy" style="margin:0">Copy</button></div>
+    <div class="bl-token glow"><span><small>Your token or PIN</small><b id="blTok">{{ order.token }}</b></span><button type="button" class="bl-link" id="blCopy">Copy</button></div>
   {% endif %}
 
   <div class="bl-sum" data-r style="--d:2">
@@ -31,19 +32,42 @@ p{% extends 'base.html' %}
     <p><span>Date</span><b>{{ order.created_at|date:"d M Y, H:i" }}</b></p>
   </div>
 
+  <div data-r style="--d:3">
   {% if order.status == 'processing' %}
     <form method="post" action="{% url 'biller:check' order.reference %}">{% csrf_token %}<button class="bl-btn ghost" type="submit">Check status</button></form>
   {% endif %}
   {% if cfg %}<a class="bl-btn" href="{% url 'biller:service' cfg.key %}">Buy again</a>{% endif %}
   <a class="bl-btn ghost" href="{% url 'biller:hub' %}">Done</a>
+  </div>
 </section>
 <script>
 (() => {
   const c = document.getElementById("blCopy");
   if (c) c.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(document.getElementById("blTok").textContent.trim()); c.textContent = "Copied"; }
-    catch (e) { c.textContent = "Press and hold"; }
+    try {
+      await navigator.clipboard.writeText(document.getElementById("blTok").textContent.trim());
+      c.textContent = "Copied"; c.classList.add("done");
+      setTimeout(() => { c.textContent = "Copy"; c.classList.remove("done"); }, 2000);
+    } catch (e) { c.textContent = "Press and hold"; }
   });
+
+  const a = document.getElementById("blAmt");
+  {% if order.status == 'completed' %}
+  if (a && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    const to = parseFloat(a.dataset.amt), final = a.textContent;
+    if (isFinite(to) && to > 0) {
+      const fmt = (n) => "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const t0 = performance.now() + 200;
+      a.textContent = fmt(0);
+      const tick = (t) => {
+        const p = Math.min(Math.max((t - t0) / 800, 0), 1);
+        if (p < 1) { a.textContent = fmt(to * (1 - Math.pow(1 - p, 3))); requestAnimationFrame(tick); }
+        else a.textContent = final;
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+  {% endif %}
   {% if order.status == 'processing' %}
   const k = "blpoll{{ order.reference }}"; let n = +(sessionStorage.getItem(k) || 0);
   if (n < 12) { sessionStorage.setItem(k, n + 1); setTimeout(() => location.reload(), 6000); }

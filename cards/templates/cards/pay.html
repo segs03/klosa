@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Pay with card - Klosa Bank{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<style>
+  .pc{position:relative;overflow:hidden;padding:18px 18px 16px;border-radius:24px;margin-bottom:22px;
+    background:radial-gradient(110% 130% at 100% 0,rgba(255,209,102,.22),transparent 55%),linear-gradient(150deg,#123F8F,#061B3D);
+    border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.3)}
+  .pc::before{content:"";position:absolute;right:-30px;bottom:-60px;width:160px;height:160px;border-radius:50%;border:1px solid rgba(255,255,255,.1);box-shadow:0 0 0 24px rgba(255,255,255,.04)}
+  .pc>*{position:relative}
+  .pc-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);letter-spacing:.3px}
+  .pc-top span:last-child{font-variant-numeric:tabular-nums}
+  .pc small{display:block;margin-top:18px;color:var(--muted);font-size:13px}
+  .pc b{display:block;margin-top:2px;font-size:30px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+  .pc-bar{height:6px;margin:12px 0 8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .pc-bar i{display:block;height:100%;width:var(--w);border-radius:99px;background:linear-gradient(90deg,#00E5FF,#35E0A1);transform-origin:left;animation:pcGrow .9s .3s var(--ease) both}
+  .pc-split{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  @keyframes pcGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .pc-merch{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pc-merch button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--field);background:rgba(11,46,110,.5);color:#fff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;transition:transform .12s,border-color .2s,background .2s}
+  .pc-merch button i{font-size:12px;color:var(--cyan)}
+  .pc-merch button:active{transform:scale(.94)}
+  .pc-merch button.on{border-color:var(--cyan);background:rgba(0,229,255,.14)}
+  .pc-note{margin:14px 2px 0;font-size:12px;color:#7E9BD0;line-height:1.5;text-align:center}
+  .pc-pinbox{margin-top:18px}
+  .pc-pin{text-align:center;font-size:24px;letter-spacing:.5em;text-indent:.5em;font-variant-numeric:tabular-nums}
+  .pc-pin::placeholder{letter-spacing:.3em;text-indent:.3em}
+</style>
+<section class="bl">
+  <header class="bl-head" data-r style="--d:0">
+    <a class="bl-back" href="{% url 'accounts:home' %}#card" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div><h1>{% if stage == "review" %}Confirm payment{% else %}Shop with your card{% endif %}</h1><p>{% if stage == "review" %}Check the details, then pay{% else %}Pay a merchant from your credit{% endif %}</p></div>
+  </header>
+
+  <div class="pc" data-r style="--d:1">
+    <div class="pc-top"><span>Klosa credit</span><span>•••• {{ card.last_four }}</span></div>
+    <small>Available to spend</small>
+    <b>₦{{ available|floatformat:2|intcomma }}</b>
+    <div class="pc-bar" aria-hidden="true"><i style="--w:{{ pct }}%"></i></div>
+    <div class="pc-split"><span>{{ pct }}% of your limit left</span><span>Limit ₦{{ limit|floatformat:0|intcomma }}</span></div>
+  </div>
+
+  {% for e in form.non_field_errors %}<p class="bl-msg err" role="alert">{{ e }}</p>{% endfor %}
+
+  {% if stage == "review" %}
+  <form method="post" id="pcPay" data-r style="--d:2">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="amount" value="{{ amount }}">
+    <input type="hidden" name="merchant" value="{{ merchant }}">
+    <div class="bl-sum">
+      <p><span>Merchant</span><b>{{ merchant }}</b></p>
+      <p><span>Card</span><b>Credit •••• {{ card.last_four }}</b></p>
+      <p><span>Available after</span><b>₦{{ after|floatformat:2|intcomma }}</b></p>
+      <p class="total"><span>You pay</span><b>₦{{ amount|floatformat:2|intcomma }}</b></p>
+    </div>
+    <div class="bl-sec pc-pinbox">
+      <label class="bl-lbl" for="id_pin">Transaction PIN</label>
+      <input class="bl-in pc-pin" id="id_pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="••••" aria-describedby="pcPinHint" required autofocus>
+      {% if pin_error %}<p class="bl-err" role="alert">{{ pin_error }}</p>{% endif %}
+      <p class="bl-hint" id="pcPinHint">Enter your 4-digit PIN to approve this payment.</p>
+    </div>
+    <button type="submit" name="step" value="pay" class="bl-btn" id="pcGo">Confirm and pay</button>
+    <button type="submit" name="step" value="edit" class="bl-btn ghost" formnovalidate>Change details</button>
+    <p class="pc-note">This uses your credit. You repay it from your main balance.</p>
+  </form>
+  {% else %}
+  <form method="post" id="pcForm" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="review">
+    <div class="bl-sec" data-r style="--d:2">
+      <label class="bl-lbl" for="id_merchant">Where are you paying?</label>
+      <input class="bl-in" id="id_merchant" name="merchant" value="{{ form.merchant.value|default:'' }}" maxlength="60" autocomplete="off" placeholder="Shop or website name">
+      <div class="pc-merch">
+        <button type="button" data-v="Groceries"><i class="fa-solid fa-basket-shopping"></i>Groceries</button>
+        <button type="button" data-v="Fuel"><i class="fa-solid fa-gas-pump"></i>Fuel</button>
+        <button type="button" data-v="Food delivery"><i class="fa-solid fa-utensils"></i>Food</button>
+        <button type="button" data-v="Online store"><i class="fa-solid fa-bag-shopping"></i>Online store</button>
+        <button type="button" data-v="Transport"><i class="fa-solid fa-car"></i>Transport</button>
+      </div>
+    </div>
+    <div class="bl-sec" data-r style="--d:3">
+      <label class="bl-lbl" for="id_amount">Amount</label>
+      <div class="bl-money">
+        <span class="bl-pre" aria-hidden="true">₦</span>
+        <input class="bl-in" id="id_amount" name="amount" value="{{ form.amount.value|default:'' }}" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
+      </div>
+      {% for e in form.amount.errors %}<p class="bl-err">{{ e }}</p>{% endfor %}
+      {% if quick %}<div class="bl-quick">{% for a in quick %}<button type="button" data-v="{{ a }}">₦{{ a|intcomma }}</button>{% endfor %}</div>{% endif %}
+    </div>
+    <button type="submit" class="bl-btn" id="pcNext">Continue</button>
+  </form>
+  {% endif %}
+</section>
+<script>
+(() => {
+  const go = document.getElementById("pcGo"), form = document.getElementById("pcPay");
+  const pin = document.getElementById("id_pin");
+  if (pin) pin.addEventListener("input", () => { pin.value = pin.value.replace(/\D/g, "").slice(0, 4); });
+  if (form) form.addEventListener("submit", (e) => {
+    if (e.submitter && e.submitter.value === "pay") setTimeout(() => { go.disabled = true; go.innerHTML = '<i class="bl-spinner"></i>Paying…'; }, 0);
+  });
+  const f = document.getElementById("pcForm"); if (!f) return;
+  const m = document.getElementById("id_merchant"), a = document.getElementById("id_amount");
+  const flash = (el) => { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); };
+  const marks = () => document.querySelectorAll(".pc-merch button").forEach((b) => b.classList.toggle("on", b.dataset.v === m.value.trim()));
+  document.querySelectorAll(".pc-merch button").forEach((b) => b.addEventListener("click", () => { m.value = b.dataset.v; flash(m); marks(); }));
+  document.querySelectorAll(".bl-quick button").forEach((b) => b.addEventListener("click", () => { a.value = b.dataset.v; flash(a); }));
+  m.addEventListener("input", marks); marks();
+  f.addEventListener("submit", () => { const b = document.getElementById("pcNext"); setTimeout(() => { b.disabled = true; b.innerHTML = '<i class="bl-spinner"></i>Checking…'; }, 0); });
+})();
+</script>
+{% endblock %}

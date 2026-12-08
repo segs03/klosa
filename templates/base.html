@@ -46,6 +46,8 @@
 
 {% include "includes/toasts.html" %}
 
+{% if user.is_authenticated %}{% include "notices/_ping.html" %}{% endif %}
+
 {% block extra_js %}{% endblock %}
 
 <script src="{% static 'js/install.js' %}" defer></script>

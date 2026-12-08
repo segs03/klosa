@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 {% block title %}{{ cfg.title }} - Klosa Bank{% endblock %}
 {% block content %}
 {% include "biller/_style.html" %}
@@ -12,34 +13,72 @@
     {% csrf_token %}
     <input type="hidden" name="step" value="review">
 
-    <div class="bl-sec" data-r style="--d:1">
-      <span class="bl-lbl">{% if has_products and cfg.key != 'data' %}Provider{% else %}{% if cfg.key == 'airtime' or cfg.key == 'data' %}Network{% else %}Provider{% endif %}{% endif %}</span>
-      <div class="bl-chips">
-        {% for p in providers %}
-          <label class="bl-chip"><input type="radio" name="provider" value="{{ p.code }}" {% if selected_provider == p.code %}checked{% endif %} required><span>{{ p.name }}</span></label>
-        {% endfor %}
+    <div class="bl-sec" id="blSecProv" data-r style="--d:1">
+      <div class="bl-lbl">
+        <span class="bl-step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+        {% if has_products and cfg.key != 'data' %}Provider{% else %}{% if cfg.key == 'airtime' or cfg.key == 'data' %}Network{% else %}Provider{% endif %}{% endif %}
+        <span class="bl-count">{{ providers|length }} available</span>
+      </div>
+      <div class="bl-box">
+        {% if providers|length > 6 %}
+        <div class="bl-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+          <input type="search" id="blProvQ" placeholder="Search providers" autocomplete="off" aria-label="Search providers">
+        </div>
+        {% endif %}
+        <div class="bl-scroll" id="blProvScroll">
+          <div class="bl-chips">
+            {% for p in providers %}
+            <label class="bl-chip" data-n="{{ p.name|lower }}">
+              <input type="radio" name="provider" value="{{ p.code }}" {% if selected_provider == p.code %}checked{% endif %} required>
+              <span>
+                <i class="bl-av"><b>{{ p.name|slice:":1"|upper }}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></i>
+                <em>{{ p.name }}</em>
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="bl-nohit" id="blProvNone" hidden>No provider matches that name.</p>
+        </div>
       </div>
       {% for e in form.provider.errors %}<p class="bl-err">{{ e }}</p>{% endfor %}
     </div>
 
     {% if has_products %}
-    <div class="bl-sec" data-r style="--d:2">
-      <span class="bl-lbl">Choose a plan</span>
-      <div class="bl-plans" id="blPlans">
-        {% for p in product_list %}
-          <label class="bl-plan" data-provider="{{ p.provider }}">
-            <input type="radio" name="product" value="{{ p.code }}" {% if selected_product == p.code %}checked{% endif %}>
-            <span><b>{{ p.name }}</b><em>₦{{ p.price|floatformat:2 }}</em></span>
-          </label>
-        {% endfor %}
+    <div class="bl-sec" id="blSecPlan" data-r style="--d:2">
+      <div class="bl-lbl">
+        <span class="bl-step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+        Choose a plan
       </div>
-      <p class="bl-hint" id="blPlanHint">Choose a provider first.</p>
+      <div class="bl-box empty" id="blPlanBox">
+        <p class="bl-nohit" id="blPlanHint">Choose a provider first.</p>
+        <div class="bl-tabs" id="blTabs" role="tablist" aria-label="Plan duration" hidden>
+          <i class="bl-tabi" aria-hidden="true"></i>
+          <button type="button" role="tab" data-cat="daily">Daily<small></small></button>
+          <button type="button" role="tab" data-cat="weekly">Weekly<small></small></button>
+          <button type="button" role="tab" data-cat="monthly">Monthly<small></small></button>
+          <button type="button" role="tab" data-cat="other">Other<small></small></button>
+        </div>
+        <div class="bl-scroll plans" id="blPlanScroll">
+          <div class="bl-plans" id="blPlans">
+            {% for p in product_list %}
+            <label class="bl-plan" data-provider="{{ p.provider }}" data-cat="{{ p.category|default:'' }}" data-text="{{ p.name }} {{ p.validity|default:'' }}">
+              <input type="radio" name="product" value="{{ p.code }}" {% if selected_product == p.code %}checked{% endif %}>
+              <span><b>{{ p.name }}</b><em>₦{{ p.price|floatformat:2|intcomma }}</em></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
       {% for e in form.product.errors %}<p class="bl-err">{{ e }}</p>{% endfor %}
     </div>
     {% endif %}
 
-    <div class="bl-sec" data-r style="--d:3">
-      <label class="bl-lbl" for="id_customer_ref">{{ cfg.ref_label }}</label>
+    <div class="bl-sec" id="blSecRef" data-r style="--d:3">
+      <label class="bl-lbl" for="id_customer_ref">
+        <span class="bl-step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+        {{ cfg.ref_label }}
+      </label>
       <input class="bl-in" id="id_customer_ref" name="customer_ref" value="{{ form.customer_ref.value|default:'' }}"
              inputmode="{{ cfg.ref_mode }}" autocomplete="off" autocapitalize="none" placeholder="{{ cfg.ref_hint }}" required>
       {% if my_number %}<button type="button" class="bl-link" id="blMine" data-v="{{ my_number }}">Use my number</button>{% endif %}
@@ -47,10 +86,16 @@
     </div>
 
     {% if not has_products %}
-    <div class="bl-sec" data-r style="--d:4">
-      <label class="bl-lbl" for="id_amount">Amount (₦)</label>
-      <input class="bl-in" id="id_amount" name="amount" value="{{ form.amount.value|default:'' }}" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
-      <p class="bl-hint">Between ₦{{ rule.min|floatformat:0 }} and ₦{{ rule.max|floatformat:0 }}</p>
+    <div class="bl-sec" id="blSecAmt" data-r style="--d:4">
+      <label class="bl-lbl" for="id_amount">
+        <span class="bl-step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+        Amount
+      </label>
+      <div class="bl-money">
+        <span class="bl-pre" aria-hidden="true">₦</span>
+        <input class="bl-in" id="id_amount" name="amount" value="{{ form.amount.value|default:'' }}" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
+      </div>
+      <p class="bl-hint">Between ₦{{ rule.min|floatformat:0|intcomma }} and ₦{{ rule.max|floatformat:0|intcomma }}</p>
       {% if cfg.quick %}<div class="bl-quick">{% for a in cfg.quick %}<button type="button" data-v="{{ a }}">₦{{ a }}</button>{% endfor %}</div>{% endif %}
       {% for e in form.amount.errors %}<p class="bl-err">{{ e }}</p>{% endfor %}
     </div>
@@ -63,30 +108,154 @@
 
 <script>
 (() => {
-  const radios = document.querySelectorAll('input[name="provider"]');
-  const plans = document.querySelectorAll(".bl-plan");
-  const hint = document.getElementById("blPlanHint");
-  function sync() {
-    const sel = document.querySelector('input[name="provider"]:checked');
+  const form = document.getElementById("blForm");
+  const $ = (id) => document.getElementById(id);
+  const all = (s) => [...form.querySelectorAll(s)];
+  const provScroll = $("blProvScroll"), planScroll = $("blPlanScroll"), planBox = $("blPlanBox"), hint = $("blPlanHint");
+  const plans = all(".bl-plan"), ref = $("id_customer_ref"), amt = $("id_amount");
+  const secs = { prov: $("blSecProv"), plan: $("blSecPlan"), ref: $("blSecRef"), amt: $("blSecAmt") };
+
+  // fade the top/bottom edge of a scroll area only while there is more to see in that direction
+  function edges(sc) {
+    if (!sc) return;
+    sc.classList.toggle("up", sc.scrollTop > 4);
+    sc.classList.toggle("down", sc.scrollTop + sc.clientHeight < sc.scrollHeight - 4);
+  }
+  [provScroll, planScroll].forEach((sc) => sc && sc.addEventListener("scroll", () => edges(sc), { passive: true }));
+  function reveal(sc, el) {
+    if (sc && el) sc.scrollTop = Math.max(0, el.offsetTop - (sc.clientHeight - el.offsetHeight) / 2);
+  }
+
+  function refresh() {
+    const done = (s, ok) => s && s.classList.toggle("done", !!ok);
+    done(secs.prov, form.querySelector('input[name="provider"]:checked'));
+    done(secs.plan, form.querySelector('input[name="product"]:checked'));
+    done(secs.ref, ref.value.trim());
+    done(secs.amt, amt && amt.value.trim());
+  }
+
+  // ---- plan categories (daily / weekly / monthly)
+  // Uses plan.category if your data has it; otherwise reads the duration from the plan name (and plan.validity).
+  const tabs = $("blTabs"), tabBtns = tabs ? [...tabs.querySelectorAll('[role="tab"]')] : [];
+  const KNOWN = ["daily", "weekly", "monthly"];
+  function classify(t) {
+    t = (t || "").toLowerCase();
+    if (/\bdaily\b/.test(t)) return "daily";
+    if (/\bweekly\b/.test(t)) return "weekly";
+    if (/\bmonthly\b/.test(t)) return "monthly";
+    let m;
+    if (/\d\s*-?\s*(h|hr|hrs|hour|hours)\b/.test(t)) return "daily";
+    if ((m = t.match(/(\d+)\s*-?\s*(day|days|d)\b/))) { const n = +m[1]; return n <= 2 ? "daily" : n <= 14 ? "weekly" : "monthly"; }
+    if ((m = t.match(/(\d+)?\s*-?\s*weeks?\b/))) return (+m[1] || 1) <= 2 ? "weekly" : "monthly";
+    if (/\bmonths?\b/.test(t)) return "monthly";
+    return "other";
+  }
+  plans.forEach((p) => {
+    const c = (p.dataset.cat || "").trim().toLowerCase();
+    p.dataset.cat = KNOWN.includes(c) ? c : (c ? "other" : classify(p.dataset.text));
+  });
+  let cat = null;
+
+  function applyPlans() {
+    const sel = form.querySelector('input[name="provider"]:checked');
+    const mine = plans.filter((p) => sel && p.dataset.provider === sel.value);
+    const counts = {};
+    mine.forEach((p) => { counts[p.dataset.cat] = (counts[p.dataset.cat] || 0) + 1; });
+    const present = tabBtns.filter((b) => counts[b.dataset.cat]);
+    const useTabs = present.length > 1;
+    const on = form.querySelector('input[name="product"]:checked');
+    const onCat = on ? on.closest(".bl-plan").dataset.cat : null;
+    if (useTabs) {
+      if (onCat && counts[onCat] && on.closest(".bl-plan").dataset.provider === sel.value && cat === null) cat = onCat;
+      if (!present.some((b) => b.dataset.cat === cat)) cat = present[0].dataset.cat;
+    }
+    tabBtns.forEach((b) => {
+      const n = counts[b.dataset.cat] || 0;
+      b.hidden = !useTabs || !n;
+      b.setAttribute("aria-selected", String(useTabs && b.dataset.cat === cat));
+      b.querySelector("small").textContent = n;
+      b.classList.toggle("has-sel", !!on && onCat === b.dataset.cat);
+    });
+    if (tabs) {
+      const vis = tabBtns.filter((b) => !b.hidden);
+      tabs.hidden = !useTabs;
+      tabs.style.setProperty("--n", vis.length || 1);
+      tabs.style.setProperty("--k", Math.max(0, vis.findIndex((b) => b.dataset.cat === cat)));
+    }
     let shown = 0;
     plans.forEach((p) => {
-      const ok = !!sel && p.dataset.provider === sel.value;
+      const ok = !!sel && p.dataset.provider === sel.value && (!useTabs || p.dataset.cat === cat);
       p.hidden = !ok;
-      if (!ok) p.querySelector("input").checked = false;
-      if (ok) shown++;
+      if (ok) p.style.setProperty("--i", Math.min(shown++, 8));
     });
-    if (hint) hint.hidden = shown > 0;
+    if (hint) {
+      hint.hidden = shown > 0;
+      hint.textContent = sel && !mine.length ? "No plans for this provider yet." : "Choose a provider first.";
+    }
+    if (planBox) planBox.classList.toggle("empty", shown === 0);
+    edges(planScroll);
   }
-  radios.forEach((r) => r.addEventListener("change", sync));
-  sync();
 
-  document.querySelectorAll(".bl-quick button").forEach((b) =>
-    b.addEventListener("click", () => { document.getElementById("id_amount").value = b.dataset.v; }));
-  const mine = document.getElementById("blMine");
-  if (mine) mine.addEventListener("click", () => { document.getElementById("id_customer_ref").value = mine.dataset.v; });
-  document.getElementById("blForm").addEventListener("submit", () => {
-    const b = document.getElementById("blGo"); b.disabled = true; b.textContent = "Checking…";
+  function sync() {
+    const sel = form.querySelector('input[name="provider"]:checked');
+    plans.forEach((p) => { if (!sel || p.dataset.provider !== sel.value) p.querySelector("input").checked = false; });
+    cat = null;
+    applyPlans();
+    if (planScroll) {
+      planScroll.scrollTop = 0;
+      const on = form.querySelector('input[name="product"]:checked');
+      if (on) reveal(planScroll, on.closest("label"));
+      edges(planScroll);
+    }
+    refresh();
+  }
+
+  tabBtns.forEach((b) => b.addEventListener("click", () => {
+    cat = b.dataset.cat;
+    applyPlans();
+    if (planScroll) { planScroll.scrollTop = 0; edges(planScroll); }
+  }));
+
+  all('input[name="provider"]').forEach((r) => r.addEventListener("change", sync));
+  all('input[name="product"]').forEach((r) => r.addEventListener("change", () => { applyPlans(); refresh(); }));
+  ref.addEventListener("input", refresh);
+  if (amt) amt.addEventListener("input", refresh);
+
+  // provider search (only rendered when there are many providers)
+  const q = $("blProvQ");
+  if (q) {
+    const chips = all(".bl-chip"), none = $("blProvNone");
+    q.addEventListener("input", () => {
+      const v = q.value.trim().toLowerCase();
+      let n = 0;
+      chips.forEach((c) => { const ok = !v || c.dataset.n.includes(v); c.hidden = !ok; if (ok) n++; });
+      none.hidden = n > 0;
+      provScroll.scrollTop = 0;
+      edges(provScroll);
+    });
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+  }
+
+  function fill(el, v) {
+    el.value = v;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    refresh();
+  }
+  document.querySelectorAll(".bl-quick button").forEach((b) => b.addEventListener("click", () => fill(amt, b.dataset.v)));
+  const mine = $("blMine");
+  if (mine) mine.addEventListener("click", () => fill(ref, mine.dataset.v));
+
+  form.addEventListener("submit", () => {
+    const b = $("blGo");
+    b.disabled = true;
+    b.innerHTML = '<i class="bl-spinner"></i>Checking…';
   });
+
+  sync();
+  edges(provScroll);
+  const picked = form.querySelector('input[name="provider"]:checked');
+  if (picked) reveal(provScroll, picked.closest("label"));
+  edges(provScroll);
 })();
 </script>
 {% endblock %}

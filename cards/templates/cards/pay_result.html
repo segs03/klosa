@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{% if approved %}Payment approved{% else %}Payment not approved{% endif %} - Klosa Bank{% endblock %}
+{% block content %}
+{% include "biller/_style.html" %}
+<style>
+  .bl-badge.declined{background:var(--err)}
+  .bl-badge.declined svg{animation:none}
+  .bl-badge.declined{animation:blPop .65s var(--spring) both,blShake .5s .6s}
+</style>
+<section class="bl">
+  <div class="bl-hero" data-r style="--d:0">
+    {% if approved %}
+      <div class="bl-badge completed"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+      <h1>Payment approved</h1>
+    {% elif row.status == "reversed" %}
+      <div class="bl-badge reversed"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></div>
+      <h1>Payment refunded</h1>
+    {% else %}
+      <div class="bl-badge declined"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+      <h1>Payment not approved</h1>
+    {% endif %}
+    <div class="bl-amt" id="pcAmt" data-amt="{{ row.amount|stringformat:'.2f' }}">₦{{ row.amount|floatformat:2|intcomma }}</div>
+    {% if not approved and row.status != "reversed" %}<p>{{ reason }} No money was taken.</p>{% endif %}
+  </div>
+
+  <div class="bl-sum" data-r style="--d:2">
+    <p><span>Merchant</span><b>{{ row.merchant_name }}</b></p>
+    <p><span>Card</span><b>Credit •••• {{ row.card.last_four }}</b></p>
+    <p><span>Available to spend now</span><b>₦{{ available|floatformat:2|intcomma }}</b></p>
+    <p><span>Reference</span><b>{{ row.provider_transaction_id }}</b></p>
+    <p><span>Date</span><b>{{ row.occurred_at|date:"d M Y, H:i" }}</b></p>
+  </div>
+
+  <div data-r style="--d:3">
+    <a class="bl-btn" href="{% url 'cards:pay' %}">{% if approved %}Pay someone else{% else %}Try again{% endif %}</a>
+    <a class="bl-btn ghost" href="{% url 'accounts:home' %}#card">Done</a>
+  </div>
+</section>
+<script>
+(() => {
+  const a = document.getElementById("pcAmt");
+  {% if approved %}
+  if (a && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    const to = parseFloat(a.dataset.amt), final = a.textContent;
+    if (isFinite(to) && to > 0) {
+      const fmt = (n) => "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const t0 = performance.now() + 200; a.textContent = fmt(0);
+      const tick = (t) => { const p = Math.min(Math.max((t - t0) / 800, 0), 1);
+        if (p < 1) { a.textContent = fmt(to * (1 - Math.pow(1 - p, 3))); requestAnimationFrame(tick); } else a.textContent = final; };
+      requestAnimationFrame(tick);
+    }
+  }
+  {% endif %}
+})();
+</script>
+{% endblock %}

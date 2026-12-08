@@ -1,0 +1,79 @@
+{# Include once in base.html, for signed-in users only:  {% if user.is_authenticated %}{% include "notices/_ping.html" %}{% endif %} #}
+<script>
+(() => {
+  const URL = "{% url 'notices:poll' %}", SEEN = "ping-seen", MUTE = "ping-muted", EVERY = 20000;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const muted = () => get(MUTE) === "1";
+
+  // ---- sound: two notes drawn with Web Audio, so there is no audio file to host
+  let ctx;
+  const unlock = () => {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
+  };
+  ["pointerdown", "keydown", "touchend"].forEach((e) => addEventListener(e, unlock, { passive: true }));
+
+  function play(level) {
+    if (muted() || !ctx || ctx.state !== "running") return;
+    const notes = (level === "alert" || level === "warning") ? [988, 740] : [880, 1175];   // falling = needs attention
+    const t = ctx.currentTime;
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), s = t + i * 0.13;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.22, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, s + 0.4);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(s); o.stop(s + 0.45);
+    });
+    try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
+  }
+
+  // ---- mute button: any element with data-ping-toggle (optionally holding an <i> icon)
+  function paintToggles() {
+    document.querySelectorAll("[data-ping-toggle]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(!muted()));
+      b.setAttribute("aria-label", muted() ? "Turn notification sound on" : "Turn notification sound off");
+      const i = b.querySelector("i");
+      if (i) i.className = "fa-solid " + (muted() ? "fa-volume-xmark" : "fa-volume-high");
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ping-toggle]");
+    if (!b) return;
+    set(MUTE, muted() ? "0" : "1");
+    unlock(); paintToggles();
+    if (!muted()) play("info");                           // let them hear what they just turned on
+  });
+  paintToggles();
+
+  // ---- poll for new notifications
+  let first = true, fails = 0, timer;
+  function badge(n) {
+    document.querySelectorAll("[data-notice-badge]").forEach((el) => { el.textContent = n > 99 ? "99+" : n; el.hidden = !n; });
+  }
+  async function poll() {
+    clearTimeout(timer);
+    if (!document.hidden) {
+      try {
+        const seen = get(SEEN);
+        const r = await fetch(URL + (seen !== null ? "?after=" + encodeURIComponent(seen) : ""),
+                              { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
+        const d = await r.json();
+        fails = 0;
+        badge(d.unread);
+        if (seen === null) set(SEEN, d.latest);           // first ever visit: start from now, stay quiet
+        else if (d.new.length) {
+          set(SEEN, Math.max(+seen, d.latest));           // shared by every open tab, so only one of them rings
+          // right after opening a page, ring only for something that just happened (e.g. the payment you just made)
+          if (!first || d.new.some((n) => n.age < 60)) play(d.new[d.new.length - 1].level);
+        }
+        first = false;
+      } catch (e) { fails = Math.min(fails + 1, 4); }
+    }
+    timer = setTimeout(poll, EVERY * Math.pow(2, fails));
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  poll();
+})();
+</script>
