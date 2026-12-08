@@ -6,7 +6,7 @@
   <header class="bl-head" data-r style="--d:0">
     <div><h1>Confirm payment</h1><p>Check the details, then enter your PIN</p></div>
   </header>
-  {% if error %}<p class="bl-msg" style="background:rgba(255,138,138,.14);color:#FFB3B3" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="bl-msg err" role="alert">{{ error }}</p>{% endif %}
 
   <form method="post" id="blPay" data-r style="--d:1">
     {% csrf_token %}
@@ -24,13 +24,15 @@
       {% if name %}<p><span>Name</span><b>{{ name }}</b></p>{% endif %}
       <p><span>Amount</span><b>₦{{ amount|floatformat:2 }}</b></p>
       {% if fee %}<p><span>Fee</span><b>₦{{ fee|floatformat:2 }}</b></p>{% endif %}
-      <p><span>Total</span><b style="color:#00E5FF">₦{{ total|floatformat:2 }}</b></p>
+      <p class="total"><span>Total</span><b>₦{{ total|floatformat:2 }}</b></p>
     </div>
 
-    <div class="bl-sec" style="margin-top:18px">
+    <div class="bl-sec" style="margin-top:22px">
       <label class="bl-lbl" for="id_pin">Transaction PIN</label>
-      <input class="bl-in" id="id_pin" name="pin" type="password" inputmode="numeric" maxlength="4"
-             autocomplete="off" placeholder="••••" style="letter-spacing:10px;text-align:center;font-size:22px" required>
+      <div class="bl-pin{% if error %} shake{% endif %}" id="blPinBox">
+        <i></i><i></i><i></i><i></i>
+        <input id="id_pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Transaction PIN, 4 digits" required>
+      </div>
     </div>
 
     <button type="submit" name="step" value="pay" class="bl-btn" id="blConfirm">Confirm and pay</button>
@@ -40,15 +42,20 @@
 <script>
 (() => {
   const pin = document.getElementById("id_pin");
-  pin.addEventListener("input", () => { pin.value = pin.value.replace(/\D/g, "").slice(0, 4); });
-  pin.focus();
+  const slots = [...document.querySelectorAll("#blPinBox i")];
+  function paint() {
+    const n = pin.value.length;
+    slots.forEach((s, i) => { s.classList.toggle("on", i < n); s.classList.toggle("cur", i === Math.min(n, 3)); });
+  }
+  pin.addEventListener("input", () => { pin.value = pin.value.replace(/\D/g, "").slice(0, 4); paint(); });
+  pin.focus(); paint();
   let sent = false;
   document.getElementById("blPay").addEventListener("submit", (e) => {
     if (sent) { e.preventDefault(); return; }              // a second tap does nothing
     if (e.submitter && e.submitter.value === "pay") {
       sent = true;
       const b = document.getElementById("blConfirm");
-      setTimeout(() => { b.disabled = true; b.textContent = "Paying…"; }, 0);   // after the browser has read the form
+      setTimeout(() => { b.disabled = true; b.innerHTML = '<i class="bl-spinner"></i>Paying…'; }, 0);   // after the browser has read the form
     }
   });
 })();

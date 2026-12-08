@@ -1,17 +1,30 @@
 {% extends 'base.html' %}
 {% block title %}Payments - Klosa Bank{% endblock %}
 {% block content %}
+{% load humanize %}
 {% include "biller/_style.html" %}
 <section class="bl">
   <header class="bl-head" data-r style="--d:0">
     <a class="bl-back" href="{% url 'biller:hub' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div><h1>Payments</h1><p>Your recent bill payments</p></div>
   </header>
-  {% for o in orders %}
+
+  {% if orders %}
+  <div class="bl-list">
+    {% for o in orders %}
     <a class="bl-row" href="{% url 'biller:order' o.reference %}" data-r style="--d:{{ forloop.counter }}">
+      <span class="bl-av {{ o.status }}">
+        {% if o.status == 'completed' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+        {% elif o.status == 'reversed' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        {% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>{% endif %}
+      </span>
       <div class="grow"><b>{{ o.get_category_display }} · {{ o.provider_code|upper }}</b><small>••••{{ o.customer_ref|slice:"-4:" }} · {{ o.created_at|date:"d M Y, H:i" }}</small></div>
-      <div style="text-align:right"><b>₦{{ o.amount|floatformat:2 }}</b><br><span class="bl-chip-s {{ o.status }}">{{ o.get_status_display }}</span></div>
+      <div class="bl-end"><b>₦{{ o.amount|floatformat:2|intcomma }}</b><span class="bl-chip-s {{ o.status }}">{{ o.get_status_display }}</span></div>
     </a>
-  {% empty %}<p style="color:#9FB6E0">No payments yet.</p>{% endfor %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bl-list bl-empty" data-r style="--d:1"><b>No payments yet</b>Bills you pay will be listed here.</div>
+  {% endif %}
 </section>
 {% endblock %}

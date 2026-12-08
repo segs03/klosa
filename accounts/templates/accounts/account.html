@@ -337,7 +337,7 @@
     <div class="cr-acts">
       {% if not has_credit_card %}<a class="dc-pill" href="{% url 'cards:add' %}">Order credit card</a>{% endif %}
       {% if credit_info.owed %}<a class="dc-pill" href="{% url 'accounts:credit_repay' %}">Repay</a>{% endif %}
-      {% if sim and has_credit_card %}<a class="cr-test" href="{% url 'cards:simulate' %}">Test a purchase</a>{% endif %}
+      {% if has_credit_card %}<a class="dc-pill" href="{% url 'cards:pay' %}"><i class="fa-solid fa-bag-shopping"></i> Shop with card</a>{% endif %}
     </div>
   </div>
   {% endif %}

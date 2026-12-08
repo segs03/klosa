@@ -1,7 +1,7 @@
 
 from django.urls import path
 from . import views
-from . import ordering, webhooks
+from . import checkout, ordering, webhooks
 
     
 
@@ -11,6 +11,8 @@ urlpatterns = [
 
     path("add/", ordering.order_card, name="add"),            # replaces your old add view
     path("simulate/", ordering.simulate_purchase, name="simulate"),
+    path("pay/", checkout.pay, name="pay"),
+    path("pay/<str:tx>/", checkout.pay_result, name="pay_result"),
     path("webhook/", webhooks.webhook, name="webhook"),
 
     # Card requests

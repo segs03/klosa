@@ -18,7 +18,8 @@
 <section class="bl">
   <header class="bl-head" data-r style="--d:0">
     <a class="bl-back" href="{% url 'accounts:home' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div><h1>Notifications</h1><p>{% if unread_count %}{{ unread_count }} unread{% else %}You are all caught up{% endif %}</p></div>
+    <div style="flex:1"><h1>Notifications</h1><p>{% if unread_count %}{{ unread_count }} unread{% else %}You are all caught up{% endif %}</p></div>
+    <button type="button" class="bl-back" data-ping-toggle aria-pressed="true" aria-label="Turn notification sound off"><i class="fa-solid fa-volume-high"></i></button>
   </header>
   {% if unread_count %}
   <form method="post" action="{% url 'notices:read_all' %}">{% csrf_token %}<button class="bl-link" type="submit" style="margin:0 0 8px">Mark all as read</button></form>
