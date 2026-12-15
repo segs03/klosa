@@ -19,7 +19,11 @@ class SeoTests(TestCase):
         self.assertRegex(html, r'<meta name="description" content="[^"]{40,160}"')
         self.assertRegex(html, r'<link rel="canonical" href="http[^"]+/"')
         data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))
-        self.assertEqual(data["@type"], "Organization")
+        graph = {n["@type"]: n for n in data["@graph"]}
+        self.assertEqual(set(graph), {"Organization", "WebSite"})
+        self.assertEqual(graph["Organization"]["identifier"]["value"], "7360970")     # the RC number must match CAC
+        self.assertIn("Klosa", graph["WebSite"]["alternateName"])
+        self.assertEqual(graph["WebSite"]["publisher"], {"@id": graph["Organization"]["@id"]})
 
     def test_public_pages_can_be_indexed_and_private_ones_cannot(self):
         for url in ("/", "/about/", "/security/", "/contact/"):
@@ -27,10 +31,11 @@ class SeoTests(TestCase):
         for url in ("/accounts/login/", "/accounts/signup/", "/staff/"):
             self.assertIn("noindex", self.client.get(url)["X-Robots-Tag"])
 
-    def test_robots_blocks_everything_but_the_public_pages(self):
+    def test_robots_lets_crawlers_in_and_private_pages_stay_out_through_noindex(self):
+        # Crawlers must be allowed to fetch private pages, otherwise they never see the no-index header on them.
         body = self.client.get("/robots.txt").content.decode()
-        self.assertIn("Disallow: /\n", body)
-        self.assertIn("Allow: /about/", body)
+        self.assertIn("Allow: /\n", body)
+        self.assertNotIn("Disallow: /\n", body)                    # a blanket block would hide the whole site
         self.assertIn("Sitemap:", body)
         self.assertNotIn("/staff/", body)                          # private paths are not advertised
 
