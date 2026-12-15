@@ -316,8 +316,55 @@ INFOBIP_BASE_URL = env("INFOBIP_BASE_URL")
 INFOBIP_SENDER = env("INFOBIP_SENDER", "")
 INFOBIP_DAILY_CAP = int(env("INFOBIP_DAILY_CAP", "500"))
 
-SMS_BACKEND = env("SMS_BACKEND", "console")      # one dotted path, or several separated by commas (tried in order)
+# Termii (accounts/sms_termii.py), the primary SMS provider while KudiSMS is awaiting approval
+TERMII_API_KEY = env("TERMII_API_KEY")
+TERMII_SENDER_ID = env("TERMII_SENDER_ID", "N-Alert")    # 3 to 11 characters; "N-Alert" is Termii's shared DND-route sender
+TERMII_CHANNEL = env("TERMII_CHANNEL", "dnd")            # "dnd" for OTPs and alerts (reaches DND numbers), or "generic" (promotional)
+TERMII_BASE_URL = env("TERMII_BASE_URL", "https://api.ng.termii.com")   # use the base URL on your Termii dashboard if it differs
+TERMII_DAILY_CAP = int(env("TERMII_DAILY_CAP", "500"))
+
+# KudiSMS stays out of the default chain until its sender ID is approved. After approval, set
+# KUDISMS_ENABLED=true and it becomes the fallback behind Termii.
+KUDISMS_ENABLED = flag("KUDISMS_ENABLED", False)
+
+# SMS_BACKEND: one dotted path, or several separated by commas (tried in order, the next one only when the
+# one before fails). Unless SMS_BACKEND is set explicitly, the chain is built from what is configured:
+#   Termii only                   -> "accounts.sms_termii.send"
+#   Termii + approved KudiSMS     -> "accounts.sms_termii.send,accounts.sms_kudi.send"
+#   neither                       -> "console"
+_default_sms_chain = []
+if TERMII_API_KEY:
+    _default_sms_chain.append("accounts.sms_termii.send")
+if KUDISMS_ENABLED and env("KUDISMS_API_KEY") and env("KUDISMS_SENDER_ID"):
+    _default_sms_chain.append("accounts.sms_kudi.send")
+SMS_BACKEND = env("SMS_BACKEND", ",".join(_default_sms_chain) or "console")
 BREVO_SMS_SENDER = env("BREVO_SMS_SENDER", "Klosa")      # up to 11 letters or digits
+
+# KudiSMS (accounts/sms_kudi.py)
+KUDISMS_API_KEY = env("KUDISMS_API_KEY")
+KUDISMS_SENDER_ID = env("KUDISMS_SENDER_ID", "")         # an APPROVED sender ID, 11 characters or fewer
+KUDISMS_ROUTE = env("KUDISMS_ROUTE", "corporate")        # "corporate" for OTPs and alerts (reaches DND), or "sms" (promotional)
+KUDISMS_GATEWAY = env("KUDISMS_GATEWAY", "2")            # only used by the "sms" route
+KUDISMS_DAILY_CAP = int(env("KUDISMS_DAILY_CAP", "500"))
+KUDISMS_BASE_URL = env("KUDISMS_BASE_URL", "https://my.kudisms.net/api")
+
+# Fail at startup, not on the first customer's sign-up, if Kudi is switched on but not set up.
+if "sms_kudi" in SMS_BACKEND and not (DEBUG or TESTING):
+    if not KUDISMS_API_KEY:
+        raise ImproperlyConfigured("KUDISMS_API_KEY is not set.")
+    if not KUDISMS_SENDER_ID or len(KUDISMS_SENDER_ID) > 11:
+        raise ImproperlyConfigured("KUDISMS_SENDER_ID must be set, 11 characters or fewer.")
+    if KUDISMS_ROUTE not in ("corporate", "sms"):
+        raise ImproperlyConfigured('KUDISMS_ROUTE must be "corporate" or "sms".')
+
+# Same for Termii.
+if "sms_termii" in SMS_BACKEND and not (DEBUG or TESTING):
+    if not TERMII_API_KEY:
+        raise ImproperlyConfigured("TERMII_API_KEY is not set.")
+    if not 3 <= len(TERMII_SENDER_ID) <= 11:
+        raise ImproperlyConfigured("TERMII_SENDER_ID must be 3 to 11 characters.")
+    if TERMII_CHANNEL not in ("dnd", "generic"):
+        raise ImproperlyConfigured('TERMII_CHANNEL must be "dnd" or "generic".')
 
 BILLER_PROVIDER = env(
     "BILLER_PROVIDER",
