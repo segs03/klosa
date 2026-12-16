@@ -50,6 +50,8 @@ from django import forms
 
 from face_auth import service as face
 
+from .welcome import welcome_hint
+
 
 
 
@@ -250,6 +252,11 @@ def home_view(request):
         status__in=["cancelled", "expired"]).exists()
     context.update({"credit_info": credit_summary(account), "has_credit_card": has_credit_card,
                     "sim": getattr(settings, "CARDS_ALLOW_SIMULATOR", False)})
+    context["welcome_hint"] = welcome_hint(
+        request.user, account,
+        has_beneficiary=context["beneficiaries"].exists(),
+        has_card=context["issued_cards"].exists() or context["pending_card_orders"].exists(),
+    )
     return render(request, "accounts/account.html", context)
    
 

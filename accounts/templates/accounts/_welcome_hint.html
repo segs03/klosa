@@ -1,0 +1,47 @@
+{% if welcome_hint %}
+<dialog id="welcome-hint" aria-labelledby="welcome-hint-title">
+  <h2 id="welcome-hint-title">Welcome, {{ user.first_name|default:user.get_username }} 👋</h2>
+  <p>You're {{ welcome_hint.remaining }} step{{ welcome_hint.remaining|pluralize }} away from using your account fully:</p>
+  <ul>
+    {% for s in welcome_hint.steps %}
+      <li class="{% if s.done %}done{% endif %}"><span aria-hidden="true">{% if s.done %}✓{% else %}○{% endif %}</span> {{ s.label }}{% if s.done %} <span class="sr-only">(done)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p class="tip">Tip: tap your name or photo at the top of the home page to open your profile.</p>
+  <div class="actions">
+    <button type="button" id="welcome-hint-later">Maybe later</button>
+    {% if welcome_hint.cta_url %}<a href="{{ welcome_hint.cta_url }}" id="welcome-hint-go">Get started</a>{% endif %}
+  </div>
+</dialog>
+<style>
+  #welcome-hint{max-width:min(92vw,380px);border:1px solid rgba(0,229,255,.25);border-radius:18px;padding:22px;color:#fff;background:#0A2250;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #welcome-hint::backdrop{background:rgba(6,27,61,.75)}
+  #welcome-hint h2{margin:0 0 8px;font-size:1.25rem}
+  #welcome-hint p{margin:0 0 12px;color:#9FB6E0}
+  #welcome-hint .tip{margin:0 0 16px;font-size:.9rem;color:#00E5FF}
+  #welcome-hint ul{list-style:none;margin:0 0 18px;padding:0}
+  #welcome-hint li{padding:6px 0}
+  #welcome-hint li span[aria-hidden]{display:inline-block;width:1.3em;color:#00E5FF}
+  #welcome-hint li.done{opacity:.55;text-decoration:line-through}
+  #welcome-hint .actions{display:flex;gap:10px;justify-content:flex-end}
+  #welcome-hint button,#welcome-hint a{font:inherit;padding:10px 16px;border-radius:12px;cursor:pointer;text-decoration:none}
+  #welcome-hint button{background:transparent;color:#9FB6E0;border:1px solid rgba(159,182,224,.4)}
+  #welcome-hint a{background:#00E5FF;color:#061B3D;border:1px solid #00E5FF;font-weight:600}
+  #welcome-hint a:hover{background:#5FF1FF}
+  #welcome-hint .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<script>
+(function () {
+  var dlg = document.getElementById("welcome-hint");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  var key = "welcomeHint:{{ user.pk }}";
+  function seen() { try { localStorage.setItem(key, "1"); } catch (e) {} }
+  try { if (localStorage.getItem(key)) return; } catch (e) { return; }   // no storage: stay quiet, never nag every page load
+  dlg.addEventListener("close", seen);
+  document.getElementById("welcome-hint-later").addEventListener("click", function () { dlg.close(); });
+  var go = document.getElementById("welcome-hint-go");
+  if (go) go.addEventListener("click", seen);
+  dlg.showModal();
+})();
+</script>
+{% endif %}

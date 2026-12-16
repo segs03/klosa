@@ -20,6 +20,12 @@
     background:linear-gradient(135deg,#5FF1FF,#00E5FF);box-shadow:0 0 0 3px rgba(0,229,255,.25)}
   .db-user small{display:block;color:var(--muted);font-size:13px}
   .db-user b{display:block;font-size:18px;margin-top:1px}
+  .db-chev{margin-left:4px;font-size:11px;color:#00E5FF;opacity:.9;vertical-align:1px}
+  .db-user{position:relative;border-radius:14px}
+  .db-user:active .db-av{transform:scale(.94)}
+  .db-user.hint .db-av{animation:dbHint 2.2s ease-out infinite}
+  @keyframes dbHint{0%{box-shadow:0 0 0 0 rgba(0,229,255,.55)}70%{box-shadow:0 0 0 12px rgba(0,229,255,0)}100%{box-shadow:0 0 0 0 rgba(0,229,255,0)}}
+  @media (prefers-reduced-motion:reduce){.db-user.hint .db-av{animation:none;box-shadow:0 0 0 3px rgba(0,229,255,.45)}}
   .db-bell{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer;color:#fff;font-size:18px;
     background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);transition:transform .12s}
   .db-bell:active{transform:scale(.92)}
@@ -203,9 +209,9 @@
 <div class="db">
 
   <header class="db-top db-block" data-r style="--d:0">
-    <a class="db-user" href="{% url 'accounts:profile' %}">
+    <a class="db-user" id="dbUser" href="{% url 'accounts:profile' %}" aria-label="Open your profile" title="View your profile">
       <span class="db-av">{{ initial|first|upper }}</span>
-      <span><small id="dbGreet">Welcome back</small><b>{{ dname }}</b></span>
+      <span><small id="dbGreet">Welcome back</small><b>{{ dname }} <i class="fa-solid fa-chevron-right db-chev" aria-hidden="true"></i></b></span>
     </a>
     <a class="db-bell" href="{% url 'notices:list' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
   <i class="fa-solid fa-bell"></i>{% if unread_count %}<span class="db-dot"></span>{% endif %}
@@ -446,6 +452,8 @@
 
 {% include 'accounts/settings.html' %}
 
+{% include 'accounts/_welcome_hint.html' %}
+
 <nav class="row menu">
 <span class="slider"></span>
 <button class="btn tab" data-tab="recipient" aria-label="Recipients"><i class="fa-solid fa-user"></i></button>
@@ -464,6 +472,20 @@
   if (g) {
     const h = new Date().getHours();
     g.textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  }
+
+  // Pulse the avatar until the customer has opened their profile once (or has seen the hint 3 times).
+  const du = document.getElementById("dbUser");
+  if (du) {
+    const k = "profileHint:{{ request.user.pk }}";
+    try {
+      const n = parseInt(localStorage.getItem(k) || "0", 10);
+      if (n >= 0 && n < 3) {
+        du.classList.add("hint");
+        localStorage.setItem(k, String(n + 1));
+      }
+      du.addEventListener("click", () => { try { localStorage.setItem(k, "99"); } catch (e) {} });
+    } catch (e) {}
   }
 
 
