@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.credit_services import submit_credit_application
-from accounts.models import Account, CreditAccount, CreditApplication, CreditPolicy
+from accounts.models import (Account, CreditAccount, CreditApplication, CreditPolicy, KYCApplication,
+                             VerifiedIdentity)
 from backoffice.models import AuditLog
 from biller.models import BillPayment
 from cards.models import CardOrder
@@ -26,6 +27,16 @@ def staff(*codes):
     if codes:
         s.user_permissions.add(*Permission.objects.filter(codename__in=codes))
     return User.objects.get(pk=s.pk)
+
+
+def verify_identity(user, name="Ann Lee"):
+    """A verified ID with a legal name, as place_order now requires for every card."""
+    app = KYCApplication.objects.create(
+        user=user, country_code="NG", document_type="nin", legal_name=name, date_of_birth=date(1990, 1, 1),
+        identity_document="kyc/x.jpg", identity_digest=f"{user.pk:064d}", status="verified")
+    VerifiedIdentity.objects.create(user=user, country_code="NG", document_type="nin",
+                                    identity_digest=app.identity_digest, verified_at=timezone.now(),
+                                    source_application=app)
 
 
 def client_for(user):
@@ -75,7 +86,8 @@ class AccessTests(TestCase):
 @override_settings(CARDS_ISSUER="cards.issuer.MockIssuer")
 class CardConsoleTests(TestCase):
     def setUp(self):
-        self.u, self.acc = customer()
+        self.u, self.acc = customer(tier=1)
+        verify_identity(self.u)
         self.order = place_order(self.acc, card_type="debit", card_format="virtual", cardholder_name="ANN LEE")
         self.s = staff("approve_cardorder")
         self.c = client_for(self.s)
@@ -104,6 +116,7 @@ class CardConsoleTests(TestCase):
 
     def test_you_cannot_approve_your_own_request(self):
         mine = Account.objects.create(user=self.s, account_number="1999999999")
+        verify_identity(self.s, "Staff One")
         own = place_order(mine, card_type="debit", card_format="virtual", cardholder_name="STAFF ONE")
         self.c.post(reverse("backoffice:card_detail", args=[own.pk]), {"action": "approve"})
         own.refresh_from_db()
@@ -118,7 +131,7 @@ class CreditConsoleTests(TestCase):
     def setUp(self):
         CreditPolicy.objects.create(account_level="basic", currency="NGN",
                                     minimum_limit=Decimal("1000"), maximum_limit=Decimal("500000"))
-        self.u, self.acc = customer(balance="20000")
+        self.u, self.acc = customer(tier=1, balance="20000")      # Tier 2, which the credit gate needs
         self.app = submit_credit_application(user=self.u, requested_amount="100000")
         self.officer = staff("assess_creditapplication")
         self.approver = staff("approve_creditapplication")

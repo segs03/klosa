@@ -3,7 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.models import Account
+from accounts.models import Account, VerifiedIdentity
+from accounts.verification import verified_customer_required
 from .forms import CardOrderForm
 from .models import CardOrder
 
@@ -14,8 +15,12 @@ from .services import (
 
 
 @login_required
+@verified_customer_required
 def add_card(request):
     account = get_object_or_404(Account, user=request.user)
+    if not VerifiedIdentity.objects.filter(user=request.user).exists():
+        messages.warning(request, "Verify your ID to order a card.")
+        return redirect("accounts:verify_hub")
 
     if request.method == "POST":
         form = CardOrderForm(request.POST)

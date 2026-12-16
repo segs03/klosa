@@ -20,6 +20,7 @@ from .models import (
 
 from cards.models import CardOrder, BankCard
 from cards.services import issue_virtual_card_order
+from .verification import identity_problem
 
 import logging
 
@@ -35,6 +36,9 @@ STANDARD_LIMIT = Decimal("500000.00")
 
 def eligibility_problem(account):
     """None when the account meets the rules, otherwise one plain sentence."""
+    gate = identity_problem(account.user, account)        # a name and a verified ID come before everything else
+    if gate:
+        return gate.message
     min_age = getattr(settings, "CREDIT_MIN_ACCOUNT_AGE_DAYS", 30)
     min_bal = Decimal(str(getattr(settings, "CREDIT_MIN_BALANCE", "10000")))
     age = (timezone.now() - account.created_at).days
@@ -348,6 +352,10 @@ def submit_credit_application(*, user, requested_amount):
 
     if account is None:
         raise ValidationError("You do not have an account.")
+
+    gate = identity_problem(user, account)
+    if gate:
+        raise ValidationError(gate.message)
 
     if CreditAccount.objects.filter(
         account=account,

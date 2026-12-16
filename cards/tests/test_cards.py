@@ -54,9 +54,20 @@ class OrderTests(TestCase):
         args.update(kw)
         return place_order(Account.objects.get(pk=self.acc.pk), **args)
 
-    def test_a_virtual_debit_card_needs_no_id_and_the_name_is_tidied(self):
-        o = self.order(cardholder_name="  ann   lee ")
+    def test_a_virtual_debit_card_needs_a_verified_id(self):
+        with self.assertRaisesMessage(ValidationError, "Verify your ID"):
+            self.order()
+        self.assertFalse(CardOrder.objects.filter(account=self.acc).exists())
+
+    def test_the_card_carries_the_verified_name_tidied(self):
+        verify(self.user, "  ann   lee ")
+        o = self.order(cardholder_name="someone else")          # a typed name is ignored
         self.assertEqual((o.status, o.cardholder_name), ("pending", "ANN LEE"))
+
+    def test_a_blank_legal_name_is_refused(self):
+        verify(self.user, " ")
+        with self.assertRaisesMessage(ValidationError, "full name"):
+            self.order()
 
     def test_bad_names(self):
         for name in ["A", "ANN123", "", "X" * 27]:
@@ -105,6 +116,7 @@ class OrderTests(TestCase):
             self.order(card_type="credit")
 
     def test_duplicate_open_requests_and_the_card_limit(self):
+        verify(self.user)
         self.order()
         with self.assertRaises(ValidationError):
             self.order()
