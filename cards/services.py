@@ -42,12 +42,15 @@ def place_order(account, *, card_type, card_format, cardholder_name="", address=
         if acc.closed_at:
             raise ValidationError("Your account is closed.")
         ident = VerifiedIdentity.objects.select_related("source_application").filter(user_id=acc.user_id).first()
-        if (card_format == "physical" or card_type == "credit") and ident is None:
-            raise ValidationError("Verify your ID to order this card.")
+        if ident is None:                                  # every card, virtual debit included
+            raise ValidationError("Verify your ID to order a card.")
+        legal = (ident.source_application.legal_name or "").strip()
+        if not legal:
+            raise ValidationError("Add your full name to your profile first.")
         if card_type == "credit" and not CreditAccount.objects.filter(account=acc, status="active").exists():
             raise ValidationError("You need an approved credit facility first.")
 
-        name = card_name(ident.source_application.legal_name if ident else cardholder_name or "")
+        name = card_name(legal)                            # always the verified name; cardholder_name is ignored
         if not NAME_RE.fullmatch(name):
             raise ValidationError("Enter the name as it should appear on the card: letters only, up to 26 characters.")
 

@@ -51,6 +51,7 @@ from django import forms
 from face_auth import service as face
 
 from .welcome import welcome_hint
+from .verification import identity_problem, verified_customer_required
 
 
 
@@ -252,6 +253,7 @@ def home_view(request):
         status__in=["cancelled", "expired"]).exists()
     context.update({"credit_info": credit_summary(account), "has_credit_card": has_credit_card,
                     "sim": getattr(settings, "CARDS_ALLOW_SIMULATOR", False)})
+    context["identity_gate"] = identity_problem(request.user, account)
     context["welcome_hint"] = welcome_hint(
         request.user, account,
         has_beneficiary=context["beneficiaries"].exists(),
@@ -288,6 +290,7 @@ class CreditAskForm(forms.Form):
 
 
 @login_required
+@verified_customer_required
 def credit_request_view(request):
     get_object_or_404(Account, user=request.user)
     if CreditApplication.objects.filter(user=request.user, status__in=("pending", "assessed")).exists():
@@ -307,6 +310,7 @@ def credit_request_view(request):
     
 
 @login_required
+@verified_customer_required
 def credit_view(request):
     account = get_object_or_404(Account, user=request.user)
     credit = CreditAccount.objects.filter(account=account).first()

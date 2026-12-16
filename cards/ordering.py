@@ -12,6 +12,7 @@ from django.urls import reverse
 from accounts.credit_services import credit_summary
 from accounts.models import Account, VerifiedIdentity
 from accounts.utils import hit
+from accounts.verification import verified_customer_required
 from .models import BankCard, CardOrder
 from .services import authorize_purchase, card_name, place_order
 
@@ -27,6 +28,7 @@ class OrderForm(forms.Form):
 
 
 @login_required
+@verified_customer_required
 def order_card(request):
     account = get_object_or_404(Account, user=request.user)
     ident = VerifiedIdentity.objects.select_related("source_application").filter(user=request.user).first()

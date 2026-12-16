@@ -109,6 +109,8 @@ class StaffReviewPageTests(TestCase):
 class CreditPageTests(TestCase):
     def setUp(self):
         self.u, self.acc = customer("20000")
+        Account.objects.filter(pk=self.acc.pk).update(kyc_tier=1)
+        self.acc.refresh_from_db()
         self.c = login(self.u)
         self.url = reverse("accounts:credit")
 

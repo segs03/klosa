@@ -154,7 +154,7 @@ class BonusTests(TestCase):
 
     @override_settings(CREDIT_MIN_ACCOUNT_AGE_DAYS=0, CREDIT_MIN_BALANCE="0")
     def test_the_daily_job_tells_a_qualifying_customer_once(self):
-        approve(apply(self.u, "nin"))
+        self.tier_two()                       # face check + email + NIN: the credit offer needs Tier 2 now
         Notification.objects.filter(user=self.u).delete()
         call_command("credit_offers")
         call_command("credit_offers")
