@@ -7,6 +7,8 @@ python manage.py face_selfcheck || true
 
 python manage.py collectstatic --no-input
 python manage.py migrate --no-input
+python manage.py seed_ledger
+python manage.py setup_roles
 python manage.py createcachetable || true
 python manage.py createsuperuser --noinput || echo "admin not created (already exists, or DJANGO_SUPERUSER_* not set)"
 
