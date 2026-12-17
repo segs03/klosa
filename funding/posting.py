@@ -25,7 +25,10 @@ def _sources():
         ("gateway_in", Deposit.objects.filter(status="completed"), lambda r: r.completed_at, lambda r: r.paid_amount, "cash", owe, "Deposit through a payment company"),
         ("gateway_out", Withdrawal.objects.filter(status="completed"), lambda r: r.completed_at, lambda r: r.amount + r.fee, owe, "cash", "Withdrawal to another bank"),
         ("bill", BillPayment.objects.filter(status="completed"), lambda r: r.completed_at, lambda r: r.amount + r.fee, owe, "cash", "Bill payment settled"),
-        ("bonus", WelcomeBonus.objects.all(), lambda r: r.granted_at, lambda r: r.amount, "bonus_expense", owe, "Welcome bonus"),
+        # Bonuses paid before the fund existed stay an expense. Bonuses paid from the fund are charged to the
+        # fund (account 2400), so they never reduce the profit shared with investors.
+        ("bonus", WelcomeBonus.objects.filter(paid_from_fund=False), lambda r: r.granted_at, lambda r: r.amount, "bonus_expense", owe, "Welcome bonus"),
+        ("bonus_fund", WelcomeBonus.objects.filter(paid_from_fund=True), lambda r: r.granted_at, lambda r: r.amount, "bonus_fund", owe, "Welcome bonus paid from the bonus fund"),
         ("interest", SavingsEntry.objects.filter(entry_type="interest"), lambda r: r.created_at, lambda r: r.amount, "interest_expense", owe, "Savings interest"),
     ]
 
