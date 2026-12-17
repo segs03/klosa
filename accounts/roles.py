@@ -20,10 +20,10 @@ ROLES = {
     "Auditor": ["view_audit", "view_customers", "view_operations"],
     
         "Finance": ["view_fundingperiod", "review_fundingperiod", "add_capitalcontribution", "view_capitalcontribution",
-                "view_investorallocation", "propose_investorallocation", "add_investorcapitalentry", "add_fundingperiod", "view_investor", "add_investor", "view_investoragreement", "add_investoragreement",
+                "view_investorallocation", "propose_investorallocation", "add_investorcapitalentry", "add_fundingperiod", "view_investor", "add_investor", "view_investoragreement", "add_investoragreement", "add_bonusfundcontribution", "view_bonusfundcontribution",
 "confirm_contributionintent"],
                 
-    "Finance approver": ["verify_capitalcontribution", "approve_investorallocation", "close_fundingperiod",
+    "Finance approver": ["verify_capitalcontribution", "verify_bonusfundcontribution", "view_bonusfundcontribution", "approve_investorallocation", "close_fundingperiod",
 "view_capitalcontribution", "view_investorallocation", "view_fundingperiod", "confirm_contributionintent", "view_contributionintent", "add_investorcapitalentry"],
                          
     "Finance head": ["reopen_fundingperiod", "view_fundingperiod"],

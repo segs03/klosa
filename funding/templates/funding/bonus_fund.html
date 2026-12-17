@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Welcome bonus fund</h1>
+<p>Money here is used only to pay welcome bonuses. It is kept apart from investor capital and from profit.</p>
+
+<table>
+  <tr><th>From company capital</th><td>₦{{ summary.received_company|floatformat:2 }}</td></tr>
+  <tr><th>From funding app investors</th><td>₦{{ summary.received_investors|floatformat:2 }}</td></tr>
+  <tr><th>Total received (verified)</th><td><strong>₦{{ summary.received|floatformat:2 }}</strong></td></tr>
+  <tr><th>Welcome bonuses paid to new Klosa customers ({{ summary.bonuses_paid }})</th><td>₦{{ summary.spent|floatformat:2 }}</td></tr>
+  <tr><th>Remaining in the fund</th><td><strong>₦{{ summary.remaining|floatformat:2 }}</strong></td></tr>
+  <tr><th>Waiting for verification</th><td>₦{{ summary.pending|floatformat:2 }}</td></tr>
+</table>
+<p>Ledger check (account 2400): {% if check.ok %}matches{% else %}<strong>DIFFERENCE of ₦{{ check.difference|floatformat:2 }}</strong>{% endif %}</p>
+
+{% if perms.funding.add_bonusfundcontribution %}
+<h2>Add money to the fund</h2>
+<form method="post">
+  {% csrf_token %}<input type="hidden" name="action" value="record">
+  {{ form.as_p }}
+  <button type="submit">Record</button>
+</form>
+<p>Company capital is moved out of the company capital account, so it cannot be more than the company holds.</p>
+{% endif %}
+
+<h2>Waiting for verification</h2>
+{% if pending %}
+<table>
+  <tr><th>Reference</th><th>Source</th><th>Amount</th><th>Date</th><th>Recorded by</th><th></th></tr>
+  {% for c in pending %}
+  <tr>
+    <td>{{ c.reference }}</td><td>{{ c.source_label }}</td><td>₦{{ c.amount|floatformat:2 }}</td>
+    <td>{{ c.received_at|date:"d M Y" }}</td><td>{{ c.recorded_by|default:"-" }}</td>
+    <td>
+      {% if perms.funding.verify_bonusfundcontribution %}
+      <form method="post" style="display:inline">
+        {% csrf_token %}<input type="hidden" name="contribution" value="{{ c.pk }}">
+        {% if c.recorded_by_id != request.user.pk %}<button name="action" value="verify">Verify</button>{% endif %}
+        <input name="reason" placeholder="Reason (to reject)" maxlength="200">
+        <button name="action" value="reject">Reject</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p>Nothing is waiting.</p>{% endif %}
+
+<h2>Bonuses paid from the fund, by month</h2>
+{% if months %}
+<table>
+  <tr><th>Month</th><th>Bonuses</th><th>Total</th></tr>
+  {% for m in months %}<tr><td>{{ m.month|date:"F Y" }}</td><td>{{ m.count }}</td><td>₦{{ m.total|floatformat:2 }}</td></tr>{% endfor %}
+</table>
+{% else %}<p>No bonuses have been paid from the fund yet.</p>{% endif %}
+
+<h2>History</h2>
+{% if history %}
+<table>
+  <tr><th>Reference</th><th>Source</th><th>Amount</th><th>Status</th><th>Decided by</th><th>Journal</th></tr>
+  {% for c in history %}
+  <tr><td>{{ c.reference }}</td><td>{{ c.source_label }}</td><td>₦{{ c.amount|floatformat:2 }}</td>
+      <td>{{ c.get_status_display }}{% if c.decision_note %}: {{ c.decision_note }}{% endif %}</td>
+      <td>{{ c.decided_by|default:"-" }}</td><td>{{ c.journal_reference }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p>No decisions yet.</p>{% endif %}
+{% endblock %}

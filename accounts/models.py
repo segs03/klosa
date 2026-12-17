@@ -655,3 +655,4 @@ class WelcomeBonus(models.Model):
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     reference = models.CharField(max_length=20, unique=True)
     granted_at = models.DateTimeField(auto_now_add=True)
+    paid_from_fund = models.BooleanField(default=False)   # True: paid from the welcome bonus fund (account 2400)

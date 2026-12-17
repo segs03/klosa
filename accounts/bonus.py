@@ -25,6 +25,17 @@ def bonus_amount():
     return Decimal(str(getattr(settings, "WELCOME_BONUS_AMOUNT", "200000")))
 
 
+def bonus_fund_enabled():
+    """Set WELCOME_BONUS_USE_FUND=True once the bonus fund is funded. Until then the old budget setting applies."""
+    return bool(getattr(settings, "WELCOME_BONUS_USE_FUND", False))
+
+
+def _lock_bonus_budget(use_fund):
+    """Make the budget check one-at-a-time, so two people reaching Tier 2 together cannot both spend the last of it."""
+    from funding.models import LedgerAccount
+    LedgerAccount.objects.select_for_update().filter(code="2400" if use_fund else "5200").first()
+
+
 def credit_offer(account):
     """(eligible, text) for the credit notice."""
     min_age = int(getattr(settings, "CREDIT_MIN_ACCOUNT_AGE_DAYS", 30))
@@ -75,19 +86,27 @@ def grant_welcome_bonus(user):
     if _id_already_paid(user):
         log.info("Welcome bonus refused for user %s: this ID already collected it on another account.", user.pk)
         return None
-    budget = Decimal(str(getattr(settings, "WELCOME_BONUS_BUDGET", "0")))
+    use_fund = bonus_fund_enabled()
     try:
         with transaction.atomic():
             acc = Account.objects.select_for_update().filter(user=user).first()
             if (acc is None or acc.closed_at or acc.kyc_tier < BONUS_MIN_KYC_TIER
                     or WelcomeBonus.objects.filter(user=user).exists()):
                 return None
-            given = WelcomeBonus.objects.aggregate(t=Sum("amount"))["t"] or Decimal("0")
-            if given + amount > budget:
-                log.warning("Welcome bonus budget is used up. User %s was not paid.", user.pk)
-                return None
+            _lock_bonus_budget(use_fund)
+            if use_fund:
+                from funding.bonus_fund import fund_balance
+                if amount > fund_balance():
+                    log.warning("The welcome bonus fund is empty. User %s was not paid.", user.pk)
+                    return None
+            else:
+                budget = Decimal(str(getattr(settings, "WELCOME_BONUS_BUDGET", "0")))
+                given = WelcomeBonus.objects.aggregate(t=Sum("amount"))["t"] or Decimal("0")
+                if given + amount > budget:
+                    log.warning("Welcome bonus budget is used up. User %s was not paid.", user.pk)
+                    return None
             ref = "WB" + uuid.uuid4().hex[:10].upper()
-            bonus = WelcomeBonus.objects.create(user=user, amount=amount, reference=ref)
+            bonus = WelcomeBonus.objects.create(user=user, amount=amount, reference=ref, paid_from_fund=use_fund)
             acc.balance += amount
             acc.save(update_fields=["balance"])
             Transaction.objects.create(account=acc, transaction_type="deposit", amount=amount,

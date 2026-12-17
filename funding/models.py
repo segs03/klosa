@@ -658,3 +658,68 @@ class LedgerPosting(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["source_type", "source_id"], name="one_posting_per_source")]
 
+
+
+class BonusFundContribution(models.Model):
+    """
+    Money paid into the welcome bonus fund.
+
+    This is deliberately separate from CapitalContribution: it never becomes investor capital, never earns an
+    investor allocation and is never mixed with company profit. It sits in its own ledger account (2400) and
+    the only thing that draws it down is a welcome bonus paid to a customer.
+    """
+    SOURCE_CHOICES = [
+        ("company", "Company capital"),
+        ("investor", "Funding app investor"),
+    ]
+    STATUS_CHOICES = [
+        ("pending", "Waiting for verification"),
+        ("verified", "Verified"),
+        ("rejected", "Rejected"),
+    ]
+
+    source_type = models.CharField(max_length=10, choices=SOURCE_CHOICES)
+    investor = models.ForeignKey(Investor, null=True, blank=True, on_delete=models.PROTECT,
+                                 related_name="bonus_fund_contributions")
+    amount = models.DecimalField(max_digits=15, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    reference = models.CharField(max_length=20, unique=True)
+    note = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    received_at = models.DateTimeField()
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.PROTECT, related_name="+")
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=200, blank=True)
+    journal_reference = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-received_at", "-pk"]
+        permissions = [("verify_bonusfundcontribution", "Can verify welcome bonus fund contributions")]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="bonus_fund_amount_positive"),
+            models.CheckConstraint(
+                condition=(Q(source_type="company", investor__isnull=True)
+                           | Q(source_type="investor", investor__isnull=False)),
+                name="bonus_fund_source_investor_consistent"),
+        ]
+
+    @property
+    def source_label(self):
+        if self.source_type == "company":
+            return "Company capital"
+        return f"Funding app ({self.investor.legal_name})" if self.investor_id else "Funding app"
+
+    def save(self, *args, **kwargs):
+        # A verified or rejected contribution is final.
+        if self.pk and type(self).objects.filter(pk=self.pk).exclude(status="pending").exists():
+            raise ValidationError("A decided bonus fund contribution cannot be changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Bonus fund contributions cannot be deleted.")
+
+    def __str__(self):
+        return f"{self.reference}: {self.amount} ({self.status})"

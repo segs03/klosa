@@ -29,6 +29,7 @@ ACCOUNT_CODES = {
     "retained_earnings": "3000",
     "loss_clearing": "3100",
     "bonus_expense": "5200",
+    "bonus_fund": "2400",
     "interest_expense": "5300",
 }
 
