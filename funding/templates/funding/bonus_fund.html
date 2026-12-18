@@ -1,68 +1,432 @@
 {% extends "base.html" %}
+
+{% block title %}Welcome bonus fund - Klosa Bank{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background: #061B3D; }
+
+  .bf {
+    --ink: #061B3D; --deep: #0A2650; --raise: #10305F; --line: #22457D;
+    --text: #EAF2FF; --muted: #9BB0D0;
+    --water: #2EC4B6; --water-hi: #7FE3D8; --amber: #F2B544; --coral: #FF7A70; --sky: #6C9BFF; --violet: #B69CFF;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+    box-sizing: border-box;
+    min-height: 100vh; min-height: 100dvh;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(48px, env(safe-area-inset-bottom));
+    background: var(--ink); color: var(--text); color-scheme: dark;
+    font: 15px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bf *, .bf *::before, .bf *::after { box-sizing: border-box; }
+  .bf [hidden] { display: none !important; }
+  .bf h1, .bf h2, .bf p, .bf dl, .bf dd, .bf ul { margin: 0; padding: 0; }
+  .bf-wrap { max-width: 1040px; margin: 0 auto; }
+
+  /* ---------- header ---------- */
+  .bf-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 22px; }
+  .bf-head > div { flex: 1 1 260px; }
+  .bf h1 { font: 600 clamp(1.7rem, 6vw, 2.3rem)/1.15 var(--serif); letter-spacing: -.01em; }
+  .bf-lede { margin-top: 6px; color: var(--muted); max-width: 52ch; }
+  .bf-chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--line); font-size: .82rem; white-space: nowrap;
+  }
+  .bf-chip.ok { color: var(--water-hi); border-color: rgba(46, 196, 182, .45); background: rgba(46, 196, 182, .08); }
+  .bf-chip.bad { color: #FFB3AC; border-color: rgba(255, 122, 112, .55); background: rgba(255, 122, 112, .1); }
+
+  /* ---------- layout ---------- */
+  .bf-grid { display: grid; gap: 30px; }
+  .bf-col { display: grid; gap: 30px; align-content: start; min-width: 0; }
+  @media (min-width: 960px) { .bf-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; } }
+
+  .bf h2 { font: 600 1.2rem/1.3 var(--serif); }
+  .bf-hint { color: var(--muted); font-size: .86rem; margin-top: 2px; }
+
+  /* ---------- hero: the reservoir ---------- */
+  .bf-hero {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 22px; align-items: center;
+    padding: 22px 20px 20px; background: var(--deep); border: 1px solid var(--line); border-radius: 22px;
+  }
+  .bf-tank {
+    --level: 0%; --liquid: var(--water); --liquid-hi: var(--water-hi);
+    position: relative; width: 104px; height: 232px; overflow: hidden;
+    border: 1.5px solid rgba(234, 242, 255, .28); border-radius: 18px 18px 30px 30px;
+    background: rgba(234, 242, 255, .04);
+  }
+  .bf-tank.is-low { --liquid: var(--amber); --liquid-hi: #FFD98A; }
+  .bf-fill {
+    position: absolute; inset: 0; background: var(--liquid);
+    transform: translateY(calc(100% - var(--level)));
+    animation: bf-rise 1.5s cubic-bezier(.22, .8, .24, 1) both;
+  }
+  @keyframes bf-rise { from { transform: translateY(100%); } }
+  .bf-wave { position: absolute; left: 0; bottom: 100%; width: 200%; height: 14px; display: block; fill: var(--liquid); animation: bf-drift 7s linear infinite; }
+  .bf-wave.back { fill: var(--liquid-hi); opacity: .55; bottom: calc(100% - 3px); animation-duration: 11s; animation-direction: reverse; }
+  @keyframes bf-drift { to { transform: translateX(-50%); } }
+  .bf-tank.is-empty .bf-wave { display: none; }
+  .bf-tank i { position: absolute; left: 0; width: 14px; height: 1.5px; background: rgba(234, 242, 255, .55); z-index: 1; }
+  .bf-tank::after {                      /* glass highlight */
+    content: ""; position: absolute; inset: 8px auto 14px 10px; width: 7px; border-radius: 6px;
+    background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, 0)); z-index: 2; pointer-events: none;
+  }
+
+  .bf-figures { min-width: 0; }
+  .bf-label { color: var(--muted); font-size: .88rem; }
+  .bf-big { font: 600 clamp(1.9rem, 8.5vw, 3rem)/1.1 var(--serif); letter-spacing: -.015em; font-variant-numeric: tabular-nums; margin: 2px 0 4px; overflow-wrap: anywhere; }
+  .bf-sub { color: var(--muted); font-size: .88rem; }
+  .bf-stats { margin-top: 16px; display: grid; gap: 12px; }
+  .bf-stats > div { padding-top: 12px; border-top: 1px solid var(--line); }
+  .bf-stats dt { color: var(--muted); font-size: .84rem; }
+  .bf-stats dd { font: 600 1.15rem/1.3 var(--serif); font-variant-numeric: tabular-nums; }
+  .bf-stats dd small { font: 400 .8rem var(--sans); color: var(--muted); margin-left: 6px; }
+
+  .bf-source { grid-column: 1 / -1; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .bf-split { display: flex; height: 10px; margin: 10px 0 12px; border-radius: 6px; overflow: hidden; background: rgba(234, 242, 255, .08); gap: 2px; }
+  .bf-split span { display: block; min-width: 0; }
+  .bf-split .co { background: var(--sky); }
+  .bf-split .in { background: var(--violet); }
+  .bf-key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .86rem; }
+  .bf-key span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+  .bf-key b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bf-key em { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .bf-key .co { background: var(--sky); } .bf-key .in { background: var(--violet); }
+
+  /* ---------- form ---------- */
+  .bf-panel { padding: 20px; background: var(--deep); border: 1px solid var(--line); border-radius: 22px; }
+  .bf-form { display: grid; gap: 16px; margin-top: 16px; }
+  .bf-field { display: grid; gap: 6px; }
+  .bf-field > label, .bf-field > span.bf-fl { font-size: .86rem; color: var(--muted); }
+  .bf input[type="number"], .bf input[type="date"], .bf input[type="text"], .bf select {
+    width: 100%; min-height: 46px; padding: 10px 14px; font: inherit; color: var(--text);
+    background: var(--ink); border: 1px solid var(--line); border-radius: 12px; appearance: none; -webkit-appearance: none;
+  }
+  .bf select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 38px; }
+  .bf input::placeholder { color: #6F86AB; }
+  .bf input:focus, .bf select:focus { outline: none; border-color: var(--water); }
+  .bf :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .bf .errorlist { list-style: none; color: #FFB3AC; font-size: .85rem; }
+
+  .bf-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--ink); border: 1px solid var(--line); border-radius: 14px; }
+  .bf-seg label { position: relative; display: block; text-align: center; padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: .9rem; color: var(--muted); transition: background .18s, color .18s; }
+  .bf-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .bf-seg label:has(input:checked) { background: var(--raise); color: var(--text); box-shadow: inset 0 0 0 1px var(--water); }
+  .bf-seg label:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+  .bf-btn {
+    appearance: none; -webkit-appearance: none; border: 1px solid transparent; border-radius: 12px; min-height: 46px; padding: 10px 20px;
+    font: 600 .95rem var(--sans); cursor: pointer; transition: transform .12s, background .18s, opacity .18s; color: var(--text); background: transparent;
+  }
+  .bf-btn:active { transform: scale(.98); }
+  .bf-btn.primary { background: var(--water); color: #04162F; }
+  .bf-btn.primary:hover { background: var(--water-hi); }
+  .bf-btn.danger { border-color: rgba(255, 122, 112, .6); color: #FFB3AC; }
+  .bf-btn.danger:hover { background: rgba(255, 122, 112, .12); }
+  .bf-btn.is-busy { opacity: .75; pointer-events: none; }
+  .bf-btn.is-busy::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 10px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bf-spin .7s linear infinite; }
+  @keyframes bf-spin { to { transform: rotate(360deg); } }
+  .bf-small { color: var(--muted); font-size: .84rem; }
+
+  /* ---------- rows: waiting, months, history ---------- */
+  .bf-list { margin-top: 12px; list-style: none; }
+  .bf-row { position: relative; padding: 14px 0 14px 16px; border-top: 1px solid var(--line); }
+  .bf-row:last-child { border-bottom: 1px solid var(--line); }
+  .bf-row::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--bar, var(--line)); }
+  .bf-row.waiting { --bar: var(--amber); } .bf-row.done { --bar: var(--water); } .bf-row.refused { --bar: var(--coral); }
+  .bf-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .bf-line strong { font-weight: 600; }
+  .bf-amt { font: 600 1.1rem var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bf-meta { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; color: var(--muted); font-size: .84rem; }
+  .bf-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: flex-start; }
+  .bf-reject[open] { flex: 1 1 100%; }
+  .bf-reject summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; }
+  .bf-reject summary::-webkit-details-marker { display: none; }
+  .bf-reject[open] summary { background: rgba(255, 122, 112, .12); }
+  .bf-reject-body { margin-top: 10px; display: grid; gap: 10px; animation: bf-open .22s ease-out; }
+  @keyframes bf-open { from { opacity: 0; transform: translateY(-6px); } }
+  .bf-note { display: flex; gap: 8px; margin-top: 10px; color: var(--muted); font-size: .86rem; }
+  .bf-note i { color: var(--amber); margin-top: 3px; }
+
+  .bf-month { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .bf-month:last-child { border-bottom: 1px solid var(--line); }
+  .bf-bar { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: rgba(234, 242, 255, .08); overflow: hidden; }
+  .bf-bar i { display: block; height: 100%; background: var(--water); border-radius: 4px; transform-origin: left; animation: bf-grow 1.1s cubic-bezier(.22, .8, .24, 1) both; }
+  @keyframes bf-grow { from { transform: scaleX(0); } }
+
+  .bf-status { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; }
+  .bf-status.done { color: var(--water-hi); } .bf-status.refused { color: #FFB3AC; }
+  .bf-empty { margin-top: 12px; padding: 18px 0; color: var(--muted); border-top: 1px solid var(--line); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bf-fill, .bf-wave, .bf-bar i, .bf-reject-body, .bf-btn.is-busy::after { animation: none !important; }
+    .bf-btn, .bf-seg label { transition: none; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Welcome bonus fund</h1>
-<p>Money here is used only to pay welcome bonuses. It is kept apart from investor capital and from profit.</p>
+{% widthratio summary.remaining summary.received 100 as remaining_pct %}
+{% widthratio summary.spent summary.received 100 as spent_pct %}
 
-<table>
-  <tr><th>From company capital</th><td>₦{{ summary.received_company|floatformat:2 }}</td></tr>
-  <tr><th>From funding app investors</th><td>₦{{ summary.received_investors|floatformat:2 }}</td></tr>
-  <tr><th>Total received (verified)</th><td><strong>₦{{ summary.received|floatformat:2 }}</strong></td></tr>
-  <tr><th>Welcome bonuses paid to new Klosa customers ({{ summary.bonuses_paid }})</th><td>₦{{ summary.spent|floatformat:2 }}</td></tr>
-  <tr><th>Remaining in the fund</th><td><strong>₦{{ summary.remaining|floatformat:2 }}</strong></td></tr>
-  <tr><th>Waiting for verification</th><td>₦{{ summary.pending|floatformat:2 }}</td></tr>
-</table>
-<p>Ledger check (account 2400): {% if check.ok %}matches{% else %}<strong>DIFFERENCE of ₦{{ check.difference|floatformat:2 }}</strong>{% endif %}</p>
+<main class="bf">
+<div class="bf-wrap">
 
-{% if perms.funding.add_bonusfundcontribution %}
-<h2>Add money to the fund</h2>
-<form method="post">
-  {% csrf_token %}<input type="hidden" name="action" value="record">
-  {{ form.as_p }}
-  <button type="submit">Record</button>
-</form>
-<p>Company capital is moved out of the company capital account, so it cannot be more than the company holds.</p>
-{% endif %}
+  <header class="bf-head">
+    <div>
+      <h1>Welcome bonus fund</h1>
+      <p class="bf-lede">Pays the welcome bonus for new Klosa customers. It is kept apart from investor capital and from profit.</p>
+    </div>
+    {% if check.ok %}
+      <span class="bf-chip ok" title="Ledger account 2400 agrees with the fund records"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Ledger matches</span>
+    {% else %}
+      <span class="bf-chip bad" title="Ledger account 2400 does not agree with the fund records"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ledger differs by ₦{{ check.difference|floatformat:"2g" }}</span>
+    {% endif %}
+  </header>
 
-<h2>Waiting for verification</h2>
-{% if pending %}
-<table>
-  <tr><th>Reference</th><th>Source</th><th>Amount</th><th>Date</th><th>Recorded by</th><th></th></tr>
-  {% for c in pending %}
-  <tr>
-    <td>{{ c.reference }}</td><td>{{ c.source_label }}</td><td>₦{{ c.amount|floatformat:2 }}</td>
-    <td>{{ c.received_at|date:"d M Y" }}</td><td>{{ c.recorded_by|default:"-" }}</td>
-    <td>
-      {% if perms.funding.verify_bonusfundcontribution %}
-      <form method="post" style="display:inline">
-        {% csrf_token %}<input type="hidden" name="contribution" value="{{ c.pk }}">
-        {% if c.recorded_by_id != request.user.pk %}<button name="action" value="verify">Verify</button>{% endif %}
-        <input name="reason" placeholder="Reason (to reject)" maxlength="200">
-        <button name="action" value="reject">Reject</button>
-      </form>
+  <div class="bf-grid">
+
+    <!-- ===== left: the fund, and adding money ===== -->
+    <div class="bf-col">
+
+      <section class="bf-hero" aria-label="Fund balance">
+        <div class="bf-tank{% if not summary.received %} is-empty{% elif remaining_pct|add:'0' < 15 %} is-low{% endif %}"
+             style="--level: {{ remaining_pct }}%"
+             role="img"
+             aria-label="₦{{ summary.remaining|floatformat:'2g' }} left of ₦{{ summary.received|floatformat:'2g' }} received">
+          <div class="bf-fill">
+            <svg class="bf-wave back" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q25 0 50 7 T100 7 T150 7 T200 7 V14 H0 Z"/></svg>
+            <svg class="bf-wave" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q25 2 50 8 T100 8 T150 8 T200 8 V14 H0 Z"/></svg>
+          </div>
+          <i style="bottom: 25%"></i><i style="bottom: 50%"></i><i style="bottom: 75%"></i>
+        </div>
+
+        <div class="bf-figures">
+          <p class="bf-label">Left to pay new customers</p>
+          <p class="bf-big bf-count" data-to="{{ summary.remaining|stringformat:'f' }}">₦{{ summary.remaining|floatformat:"2g" }}</p>
+          {% if summary.received %}
+            <p class="bf-sub">{{ remaining_pct }}% of the ₦{{ summary.received|floatformat:"2g" }} received</p>
+          {% else %}
+            <p class="bf-sub">No verified money in the fund yet.</p>
+          {% endif %}
+
+          <dl class="bf-stats">
+            <div>
+              <dt>Paid to new customers</dt>
+              <dd><span class="bf-count" data-to="{{ summary.spent|stringformat:'f' }}">₦{{ summary.spent|floatformat:"2g" }}</span><small>{{ summary.bonuses_paid }} bonus{{ summary.bonuses_paid|pluralize:"es" }}</small></dd>
+            </div>
+            <div>
+              <dt>Waiting for verification</dt>
+              <dd>₦{{ summary.pending|floatformat:"2g" }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="bf-source">
+          <p class="bf-label">Where the money came from</p>
+          <div class="bf-split" role="img" aria-label="Company capital ₦{{ summary.received_company|floatformat:'2g' }}, funding app investors ₦{{ summary.received_investors|floatformat:'2g' }}">
+            <span class="co" style="flex-grow: {{ summary.received_company|stringformat:'f' }}"></span>
+            <span class="in" style="flex-grow: {{ summary.received_investors|stringformat:'f' }}"></span>
+          </div>
+          <div class="bf-key">
+            <span><em class="co"></em> Company capital <b>₦{{ summary.received_company|floatformat:"2g" }}</b></span>
+            <span><em class="in"></em> Funding app investors <b>₦{{ summary.received_investors|floatformat:"2g" }}</b></span>
+          </div>
+        </div>
+      </section>
+
+      {% if perms.funding.add_bonusfundcontribution %}
+      <section class="bf-panel" aria-labelledby="bf-add">
+        <h2 id="bf-add">Add money to the fund</h2>
+        <p class="bf-hint">A second person has to verify it before it counts.</p>
+
+        <form method="post" class="bf-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="record">
+          {{ form.non_field_errors }}
+
+          <div class="bf-field">
+            <span class="bf-fl" id="bf-src">{{ form.source_type.label }}</span>
+            <div class="bf-seg" role="radiogroup" aria-labelledby="bf-src">
+              {% for value, label in form.source_type.field.choices %}
+              <label>
+                <input type="radio" name="source_type" value="{{ value }}"{% if form.source_type.value == value or not form.source_type.value and forloop.first %} checked{% endif %}>
+                {{ label }}
+              </label>
+              {% endfor %}
+            </div>
+            {{ form.source_type.errors }}
+          </div>
+
+          <div class="bf-field" id="bf-investor-row">
+            <label for="{{ form.investor.id_for_label }}">{{ form.investor.label }}</label>
+            {{ form.investor }}
+            {{ form.investor.errors }}
+          </div>
+
+          <div class="bf-field">
+            <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+            {{ form.amount }}
+            {{ form.amount.errors }}
+          </div>
+
+          <div class="bf-field">
+            <label for="{{ form.received_on.id_for_label }}">{{ form.received_on.label }}</label>
+            {{ form.received_on }}
+            {{ form.received_on.errors }}
+          </div>
+
+          <div class="bf-field">
+            <label for="{{ form.note.id_for_label }}">{{ form.note.label }} (optional)</label>
+            {{ form.note }}
+            {{ form.note.errors }}
+          </div>
+
+          <button type="submit" class="bf-btn primary">Record contribution</button>
+          <p class="bf-small">Company capital is moved out of the company capital account, so it can’t be more than the company holds.</p>
+        </form>
+      </section>
       {% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-</table>
-{% else %}<p>Nothing is waiting.</p>{% endif %}
+    </div>
 
-<h2>Bonuses paid from the fund, by month</h2>
-{% if months %}
-<table>
-  <tr><th>Month</th><th>Bonuses</th><th>Total</th></tr>
-  {% for m in months %}<tr><td>{{ m.month|date:"F Y" }}</td><td>{{ m.count }}</td><td>₦{{ m.total|floatformat:2 }}</td></tr>{% endfor %}
-</table>
-{% else %}<p>No bonuses have been paid from the fund yet.</p>{% endif %}
+    <!-- ===== right: verification, payouts, history ===== -->
+    <div class="bf-col">
 
-<h2>History</h2>
-{% if history %}
-<table>
-  <tr><th>Reference</th><th>Source</th><th>Amount</th><th>Status</th><th>Decided by</th><th>Journal</th></tr>
-  {% for c in history %}
-  <tr><td>{{ c.reference }}</td><td>{{ c.source_label }}</td><td>₦{{ c.amount|floatformat:2 }}</td>
-      <td>{{ c.get_status_display }}{% if c.decision_note %}: {{ c.decision_note }}{% endif %}</td>
-      <td>{{ c.decided_by|default:"-" }}</td><td>{{ c.journal_reference }}</td></tr>
-  {% endfor %}
-</table>
-{% else %}<p>No decisions yet.</p>{% endif %}
+      <section aria-labelledby="bf-wait">
+        <h2 id="bf-wait">Waiting for verification</h2>
+        {% if pending %}
+        <ul class="bf-list">
+          {% for c in pending %}
+          <li class="bf-row waiting">
+            <div class="bf-line"><strong>{{ c.source_label }}</strong><span class="bf-amt">₦{{ c.amount|floatformat:"2g" }}</span></div>
+            <div class="bf-meta"><span>{{ c.received_at|date:"d M Y" }}</span><span>Recorded by {{ c.recorded_by|default:"unknown" }}</span><span>{{ c.reference }}</span></div>
+
+            {% if perms.funding.verify_bonusfundcontribution %}
+              <div class="bf-act">
+                {% if c.recorded_by_id != request.user.pk %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="contribution" value="{{ c.pk }}">
+                  <button type="submit" name="action" value="verify" class="bf-btn primary">Verify</button>
+                </form>
+                {% endif %}
+                <details class="bf-reject">
+                  <summary class="bf-btn danger">Reject</summary>
+                  <form method="post" class="bf-reject-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="contribution" value="{{ c.pk }}">
+                    <input type="hidden" name="action" value="reject">
+                    <input type="text" name="reason" maxlength="200" placeholder="Why is it being rejected?" aria-label="Reason for rejecting" required>
+                    <button type="submit" class="bf-btn danger">Confirm reject</button>
+                  </form>
+                </details>
+              </div>
+              {% if c.recorded_by_id == request.user.pk %}
+                <p class="bf-note"><i class="fa-solid fa-user-lock" aria-hidden="true"></i> You recorded this, so someone else has to verify it.</p>
+              {% endif %}
+            {% else %}
+              <p class="bf-note"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Waiting for a finance approver.</p>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+          <p class="bf-empty">Nothing is waiting for verification.</p>
+        {% endif %}
+      </section>
+
+      <section aria-labelledby="bf-months">
+        <h2 id="bf-months">Paid to new customers, by month</h2>
+        <p class="bf-hint">The bar shows each month’s share of everything received.</p>
+        {% if months %}
+          <div style="margin-top: 12px">
+          {% for m in months %}
+            {% widthratio m.total summary.received 100 as m_pct %}
+            <div class="bf-month">
+              <strong>{{ m.month|date:"F Y" }}</strong>
+              <span class="bf-amt">₦{{ m.total|floatformat:"2g" }}</span>
+              <span class="bf-bar" role="img" aria-label="{{ m_pct }}% of the fund received"><i style="width: {{ m_pct }}%"></i></span>
+              <span class="bf-small">{{ m.count }} bonus{{ m.count|pluralize:"es" }}</span>
+            </div>
+          {% endfor %}
+          </div>
+        {% else %}
+          <p class="bf-empty">No bonus has been paid from the fund yet.</p>
+        {% endif %}
+      </section>
+
+      <section aria-labelledby="bf-hist">
+        <h2 id="bf-hist">History</h2>
+        {% if history %}
+        <ul class="bf-list">
+          {% for c in history %}
+          <li class="bf-row {% if c.status == 'verified' %}done{% else %}refused{% endif %}">
+            <div class="bf-line"><strong>{{ c.source_label }}</strong><span class="bf-amt">₦{{ c.amount|floatformat:"2g" }}</span></div>
+            <div class="bf-meta">
+              <span class="bf-status {% if c.status == 'verified' %}done{% else %}refused{% endif %}">
+                {% if c.status == 'verified' %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i>{% else %}<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>{% endif %}
+                {{ c.get_status_display }}
+              </span>
+              <span>by {{ c.decided_by|default:"unknown" }}</span>
+              <span>{{ c.decided_at|date:"d M Y" }}</span>
+            </div>
+            <div class="bf-meta"><span>{{ c.reference }}</span>{% if c.journal_reference %}<span>Journal {{ c.journal_reference }}</span>{% endif %}</div>
+            {% if c.decision_note %}<p class="bf-small" style="margin-top: 4px">{{ c.decision_note }}</p>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+          <p class="bf-empty">Nothing has been verified or rejected yet.</p>
+        {% endif %}
+      </section>
+
+    </div>
+  </div>
+</div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* The figures count up while the tank fills, then settle on the exact amounts the server wrote. */
+  var fmt = new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  document.querySelectorAll(".bf-count").forEach(function (el) {
+    var to = parseFloat(el.getAttribute("data-to")), final = el.textContent;
+    if (reduce || !isFinite(to) || to <= 0) return;
+    var start = null, ms = 1500;
+    el.textContent = "₦" + fmt.format(0);
+    function tick(t) {
+      if (start === null) start = t;
+      var p = Math.min((t - start) / ms, 1), eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = p < 1 ? "₦" + fmt.format(to * eased) : final;
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+
+  /* Investor picker only matters for money from the funding app. */
+  var row = document.getElementById("bf-investor-row");
+  if (row) {
+    var sync = function () {
+      var on = document.querySelector('.bf input[name="source_type"]:checked');
+      row.hidden = !(on && on.value === "investor");
+    };
+    document.querySelectorAll('.bf input[name="source_type"]').forEach(function (r) { r.addEventListener("change", sync); });
+    sync();
+  }
+
+  /* Show that a submit is in progress and stop double taps. The button is not disabled, so its value still posts. */
+  document.querySelectorAll(".bf form").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (form.dataset.busy) { e.preventDefault(); return; }
+      form.dataset.busy = "1";
+      if (e.submitter) e.submitter.classList.add("is-busy");
+    });
+  });
+})();
+</script>
 {% endblock %}

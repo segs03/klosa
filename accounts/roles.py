@@ -27,4 +27,7 @@ ROLES = {
 "view_capitalcontribution", "view_investorallocation", "view_fundingperiod", "confirm_contributionintent", "view_contributionintent", "add_investorcapitalentry"],
                          
     "Finance head": ["reopen_fundingperiod", "view_fundingperiod"],
+
+    # Admins can record and verify welcome bonus fund contributions, but never both on the same one.
+    "Admin": ["add_bonusfundcontribution", "verify_bonusfundcontribution", "view_bonusfundcontribution"],
 }
