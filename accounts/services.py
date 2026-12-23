@@ -89,7 +89,7 @@ def _log_sms(phone, text, why):
 
 def _sms_backends():
     """SMS_BACKEND is one dotted path, or several separated by commas, tried in order:
-    "myapp.infobip_send,accounts.sms_brevo.send" sends with Infobip and, if that fails, with Brevo."""
+    "accounts.sms_kudi.send,accounts.sms_termii.send" sends with Kudi and, if that fails, with Termii."""
     raw = getattr(settings, "SMS_BACKEND", "console")
     return [b.strip() for b in str(raw).split(",") if b.strip()] or ["console"]
 

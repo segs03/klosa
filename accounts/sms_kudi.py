@@ -13,7 +13,7 @@ Settings (or environment variables read into settings):
   KUDISMS_DAILY_CAP    most messages per day through this module (default 500)
   KUDISMS_BASE_URL     default https://my.kudisms.net/api
 
-Fallback to another provider:  SMS_BACKEND = "accounts.sms_kudi.send,accounts.sms_infobip.send"
+Kudi first, Termii as the fallback:  SMS_BACKEND = "accounts.sms_kudi.send,accounts.sms_termii.send"
 """
 import json
 import logging

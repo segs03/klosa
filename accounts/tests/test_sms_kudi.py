@@ -133,8 +133,16 @@ class SendTests(SimpleTestCase):
 
     def test_falls_back_to_the_next_provider_when_kudi_fails(self):
         backup = mock.Mock()
-        with override_settings(SMS_BACKEND="accounts.sms_kudi.send,accounts.sms_infobip.send"), \
+        with override_settings(SMS_BACKEND="accounts.sms_kudi.send,accounts.sms_termii.send"), \
                 mock.patch(URLOPEN, return_value=ok(code="109")), \
-                mock.patch("accounts.sms_infobip.send", backup), self.assertLogs("sms", "ERROR"):
+                mock.patch("accounts.sms_termii.send", backup), self.assertLogs("sms", "ERROR"):
             services.deliver_sms("08012345678", "Klosa Bank code: 222222")
         backup.assert_called_once_with("08012345678", "Klosa Bank code: 222222")
+
+    def test_the_fallback_is_not_used_when_kudi_succeeds(self):
+        backup = mock.Mock()
+        with override_settings(SMS_BACKEND="accounts.sms_kudi.send,accounts.sms_termii.send"), \
+                mock.patch(URLOPEN, return_value=ok()) as u, mock.patch("accounts.sms_termii.send", backup):
+            services.deliver_sms("08012345678", "Klosa Bank code: 333333")
+        u.assert_called_once()
+        backup.assert_not_called()

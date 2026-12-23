@@ -15,7 +15,7 @@ LOCMEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 CFG = dict(CACHES=LOCMEM, TERMII_API_KEY="TLsecretkey", TERMII_SENDER_ID="N-Alert",
            TERMII_CHANNEL="dnd", TERMII_DAILY_CAP=500, TERMII_BASE_URL="https://api.ng.termii.com",
            KUDISMS_API_KEY="KUDIsecrettoken", KUDISMS_SENDER_ID="Klosa", KUDISMS_DAILY_CAP=500)
-BOTH = "accounts.sms_termii.send,accounts.sms_kudi.send"
+BOTH = "accounts.sms_kudi.send,accounts.sms_termii.send"       # Kudi first, Termii behind it
 
 
 def ok(body=None):
@@ -32,6 +32,13 @@ def kudi_ok():
     r.__enter__.return_value = r
     r.read.return_value = json.dumps({"status": "success", "error_code": "000",
                                       "data": "2348012345678|kudi-1"}).encode()
+    return r
+
+
+def kudi_err(code="109"):
+    r = mock.MagicMock()
+    r.__enter__.return_value = r
+    r.read.return_value = json.dumps({"status": "error", "error_code": code, "data": ""}).encode()
     return r
 
 
@@ -141,6 +148,8 @@ class SendTests(SimpleTestCase):
 
 @override_settings(**CFG)
 class FailoverTests(SimpleTestCase):
+    """The chain is Kudi first (it shows the Klosa sender ID), with Termii only when Kudi fails."""
+
     def setUp(self):
         cache.clear()
 
@@ -150,31 +159,38 @@ class FailoverTests(SimpleTestCase):
             services.deliver_sms("08012345678", "Klosa Bank code: 111111")
         self.assertEqual(posted(u)[1]["sms"], "Klosa Bank code: 111111")
 
-    def test_termii_does_the_work_and_kudi_stays_idle(self):
-        with override_settings(SMS_BACKEND=BOTH), mock.patch(URLOPEN, return_value=ok()) as tu, \
-                mock.patch(KUDI_URLOPEN) as ku:
+    def test_kudi_does_the_work_and_termii_stays_idle(self):
+        with override_settings(SMS_BACKEND=BOTH), mock.patch(KUDI_URLOPEN, return_value=kudi_ok()) as ku, \
+                mock.patch(URLOPEN) as tu:
             services.deliver_sms("08012345678", "Klosa Bank code: 222222")
-        tu.assert_called_once()
-        ku.assert_not_called()
-
-    def test_kudi_takes_over_when_termii_fails(self):
-        with override_settings(SMS_BACKEND=BOTH), \
-                mock.patch(URLOPEN, return_value=ok({"message": "Insufficient balance"})), \
-                mock.patch(KUDI_URLOPEN, return_value=kudi_ok()) as ku, self.assertLogs("sms", "ERROR"):
-            services.deliver_sms("08012345678", "Klosa Bank code: 333333")
-        self.assertEqual(json.loads(ku.call_args[0][0].data)["message"], "Klosa Bank code: 333333")
-
-    def test_kudi_takes_over_when_termii_is_unreachable(self):
-        with override_settings(SMS_BACKEND=BOTH), mock.patch(URLOPEN, side_effect=URLError("down")), \
-                mock.patch(KUDI_URLOPEN, return_value=kudi_ok()) as ku, self.assertLogs("sms", "ERROR"):
-            services.deliver_sms("08012345678", "Klosa Bank code: 444444")
         ku.assert_called_once()
+        tu.assert_not_called()
 
-    def test_kudi_takes_over_when_termii_hits_its_daily_cap(self):
-        with override_settings(SMS_BACKEND=BOTH, TERMII_DAILY_CAP=1), \
-                mock.patch(URLOPEN, return_value=ok()) as tu, \
-                mock.patch(KUDI_URLOPEN, return_value=kudi_ok()) as ku, self.assertLogs("sms", "ERROR"):
+    def test_termii_takes_over_when_kudi_fails(self):
+        with override_settings(SMS_BACKEND=BOTH), \
+                mock.patch(KUDI_URLOPEN, return_value=kudi_err("109")), \
+                mock.patch(URLOPEN, return_value=ok()) as tu, self.assertLogs("sms", "ERROR"):
+            services.deliver_sms("08012345678", "Klosa Bank code: 333333")
+        self.assertEqual(posted(tu)[1]["sms"], "Klosa Bank code: 333333")
+
+    def test_termii_takes_over_when_kudi_is_unreachable(self):
+        with override_settings(SMS_BACKEND=BOTH), mock.patch(KUDI_URLOPEN, side_effect=URLError("down")), \
+                mock.patch(URLOPEN, return_value=ok()) as tu, self.assertLogs("sms", "ERROR"):
+            services.deliver_sms("08012345678", "Klosa Bank code: 444444")
+        tu.assert_called_once()
+
+    def test_termii_takes_over_when_kudi_hits_its_daily_cap(self):
+        with override_settings(SMS_BACKEND=BOTH, KUDISMS_DAILY_CAP=1), \
+                mock.patch(KUDI_URLOPEN, return_value=kudi_ok()) as ku, \
+                mock.patch(URLOPEN, return_value=ok()) as tu, self.assertLogs("sms", "ERROR"):
             services.deliver_sms("08012345678", "one")
             services.deliver_sms("08012345679", "two")
-        self.assertEqual(tu.call_count, 1)
         self.assertEqual(ku.call_count, 1)
+        self.assertEqual(tu.call_count, 1)
+
+    def test_termii_alone_still_sends_when_kudi_is_switched_off(self):
+        with override_settings(SMS_BACKEND="accounts.sms_termii.send"), \
+                mock.patch(KUDI_URLOPEN) as ku, mock.patch(URLOPEN, return_value=ok()) as tu:
+            services.deliver_sms("08012345678", "Klosa Bank code: 555555")
+        ku.assert_not_called()
+        tu.assert_called_once()
