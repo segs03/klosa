@@ -10,8 +10,8 @@ Settings (or environment variables read into settings):
                      if it differs.
   TERMII_DAILY_CAP   most messages per day through this module (default 500)
 
-Termii first, KudiSMS as the fallback:
-  SMS_BACKEND = "accounts.sms_termii.send,accounts.sms_kudi.send"
+Termii is the fallback behind KudiSMS:
+  SMS_BACKEND = "accounts.sms_kudi.send,accounts.sms_termii.send"
 """
 import json
 import logging

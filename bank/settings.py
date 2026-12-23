@@ -311,34 +311,37 @@ MEDIA_ROOT = Path(
 # 11. PROVIDERS AND EXTERNAL SERVICES
 # ============================================================
 
-INFOBIP_API_KEY = env("INFOBIP_API_KEY")
-INFOBIP_BASE_URL = env("INFOBIP_BASE_URL")
-INFOBIP_SENDER = env("INFOBIP_SENDER", "")
-INFOBIP_DAILY_CAP = int(env("INFOBIP_DAILY_CAP", "500"))
-
-# Termii (accounts/sms_termii.py), the primary SMS provider while KudiSMS is awaiting approval
+# Termii (accounts/sms_termii.py), the fallback SMS provider behind KudiSMS
 TERMII_API_KEY = env("TERMII_API_KEY")
 TERMII_SENDER_ID = env("TERMII_SENDER_ID", "N-Alert")    # 3 to 11 characters; "N-Alert" is Termii's shared DND-route sender
 TERMII_CHANNEL = env("TERMII_CHANNEL", "dnd")            # "dnd" for OTPs and alerts (reaches DND numbers), or "generic" (promotional)
 TERMII_BASE_URL = env("TERMII_BASE_URL", "https://api.ng.termii.com")   # use the base URL on your Termii dashboard if it differs
 TERMII_DAILY_CAP = int(env("TERMII_DAILY_CAP", "500"))
 
-# KudiSMS stays out of the default chain until its sender ID is approved. After approval, set
-# KUDISMS_ENABLED=true and it becomes the fallback behind Termii.
-KUDISMS_ENABLED = flag("KUDISMS_ENABLED", False)
+# KudiSMS is the primary SMS provider because it shows the Klosa sender ID. It is used whenever KUDISMS_API_KEY
+# and KUDISMS_SENDER_ID are set. Set KUDISMS_ENABLED=false to switch it off without removing the keys; Termii
+# then sends everything.
+KUDISMS_ENABLED = flag("KUDISMS_ENABLED", True)
 
 # SMS_BACKEND: one dotted path, or several separated by commas (tried in order, the next one only when the
 # one before fails). Unless SMS_BACKEND is set explicitly, the chain is built from what is configured:
-#   Termii only                   -> "accounts.sms_termii.send"
-#   Termii + approved KudiSMS     -> "accounts.sms_termii.send,accounts.sms_kudi.send"
+#   KudiSMS + Termii              -> "accounts.sms_kudi.send,accounts.sms_termii.send"   (Termii only if Kudi fails)
+#   KudiSMS only                  -> "accounts.sms_kudi.send"
+#   Termii only (Kudi off/unset)  -> "accounts.sms_termii.send"
 #   neither                       -> "console"
 _default_sms_chain = []
-if TERMII_API_KEY:
-    _default_sms_chain.append("accounts.sms_termii.send")
 if KUDISMS_ENABLED and env("KUDISMS_API_KEY") and env("KUDISMS_SENDER_ID"):
     _default_sms_chain.append("accounts.sms_kudi.send")
-SMS_BACKEND = env("SMS_BACKEND", ",".join(_default_sms_chain) or "console")
-BREVO_SMS_SENDER = env("BREVO_SMS_SENDER", "Klosa")      # up to 11 letters or digits
+if TERMII_API_KEY:
+    _default_sms_chain.append("accounts.sms_termii.send")
+
+# Brevo is used for email only (accounts/brevo_backend.py) and Infobip is no longer used. If an old SMS_BACKEND
+# value on the server still lists either of them, they are dropped here instead of sending a customer's code
+# through them. Should that leave nothing, the chain built above is used.
+_RETIRED_SMS_BACKENDS = {"accounts.sms_brevo.send", "accounts.sms_infobip.send"}
+_chosen_sms_chain = [b.strip() for b in env("SMS_BACKEND", "").split(",")
+                     if b.strip() and b.strip() not in _RETIRED_SMS_BACKENDS]
+SMS_BACKEND = ",".join(_chosen_sms_chain or _default_sms_chain) or "console"
 
 # KudiSMS (accounts/sms_kudi.py)
 KUDISMS_API_KEY = env("KUDISMS_API_KEY")
@@ -451,6 +454,10 @@ WELCOME_BONUS_AMOUNT = Decimal(
 WELCOME_BONUS_BUDGET = Decimal(
     env("WELCOME_BONUS_BUDGET", "2000000000")
 )
+
+# Pay welcome bonuses from the standalone bonus fund (funding app) instead of WELCOME_BONUS_BUDGET.
+# Switch this on only after the fund has a verified balance: with an empty fund, no bonus is paid.
+WELCOME_BONUS_USE_FUND = flag("WELCOME_BONUS_USE_FUND", False)
 
 ASSETFUND_TOTAL_CAP = "1000000000"
 
