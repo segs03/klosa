@@ -191,6 +191,20 @@
   .qa-act.danger,.qa-act.danger i{color:#FF8A8A}
   .qa-act[hidden]{display:none}
   .qa-close{display:block;width:100%;min-height:50px;margin-top:8px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700}
+  /* "Send money" chooser: the same bottom sheet as .qa, with two big options */
+  .sm-head{margin:2px 4px 14px}.sm-head b{display:block;font-size:19px;color:#fff}.sm-head small{color:#9FB6E0;font-size:13px}
+  .sm-opt,.sm-opt:hover{text-decoration:none}
+  .sm-opt{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;margin:0 0 10px;padding:14px;border-radius:20px;color:#fff;text-align:left;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);transition:transform .12s,background .2s,border-color .2s}
+  .sm-opt:active{transform:scale(.98);background:rgba(255,255,255,.12)}
+  .sm-opt:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+  .sm-opt .sm-ic{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:15px;font-size:19px;color:#061B3D;background:linear-gradient(135deg,#00E5FF,#5FF1FF)}
+  .sm-opt.bank .sm-ic{background:linear-gradient(135deg,#B69CFF,#8FA8FF)}
+  .sm-opt b{display:block;font-size:16px}.sm-opt small{display:block;margin-top:2px;color:#9FB6E0;font-size:13px;line-height:1.35}
+  .sm-opt .sm-go{margin-left:auto;color:#9FB6E0}
+  .sm-opt .sm-tag{margin-left:auto;flex:0 0 auto;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(255,255,255,.12);color:#DCE7FF}
+  .sm-opt.off{opacity:.6;pointer-events:none}
+  @media (prefers-reduced-motion:reduce){.sm-opt{transition:none}}
   @media (prefers-reduced-motion:reduce){.qa,.qa-back{transition:none}}
   
     .dr .contact{display:block;width:100%;min-width:0;text-align:center}
@@ -236,7 +250,7 @@
     </div>
 
     <div class="db-acts">
-      <a href="{% url 'transfers:send' %}" class="db-act main row"><i class="fa-solid fa-paper-plane"></i> Send</a>
+      <a href="{% url 'transfers:send' %}" class="db-act main row" data-send-choice><i class="fa-solid fa-paper-plane"></i> Send</a>
       <a href="{% url 'transfers:request_money' %}" class="db-act"><i class="fa-solid fa-hand-holding-dollar"></i> Request</a>
     </div>
   </div>
@@ -299,7 +313,7 @@
         <i class="fa-solid fa-receipt"></i>
         <b>No transactions yet</b>
         <span>Send money, pay a bill or save, and it will show up here.</span>
-        <a class="dc-pill" href="{% url 'transfers:send' %}">Send money</a>
+        <a class="dc-pill" href="{% url 'transfers:send' %}" data-send-choice>Send money</a>
       </div>
     {% endif %}
   </div>
@@ -411,6 +425,7 @@
     <form method="post" id="qaDelForm">{% csrf_token %}<button class="qa-act danger" type="submit"><i class="fa-solid fa-trash"></i><span>Remove recipient</span></button></form>
     <button class="qa-close" id="qaClose" type="button">Close</button>
   </div>
+
   
 
   <div class="trns">
@@ -547,6 +562,59 @@ if (location.hash === "#card") {
   $("qaDelForm").addEventListener("submit", (e) => {
     if (!confirm("Remove this recipient?")) e.preventDefault();
   });
+})();
+</script>
+
+<!-- "Send money" chooser. It sits outside every tab page, so it opens from the Home tab straight away. -->
+<div class="qa-back" id="smBack" hidden></div>
+<div class="qa" id="sm" role="dialog" aria-modal="true" aria-labelledby="smTitle" hidden>
+  <div class="qa-bar"></div>
+  <div class="sm-head"><b id="smTitle">Send money</b><small>Where is the money going?</small></div>
+
+  <a class="sm-opt klosa" href="{% url 'transfers:send' %}?type=klosa">
+    <span class="sm-ic"><i class="fa-solid fa-paper-plane"></i></span>
+    <span><b>Send to Klosa</b><small>To another Klosa customer</small></span>
+    <i class="fa-solid fa-chevron-right sm-go" aria-hidden="true"></i>
+  </a>
+
+  {% if external_transfers %}
+  <a class="sm-opt bank" href="{% url 'transfers:send' %}?type=bank">
+    <span class="sm-ic"><i class="fa-solid fa-building-columns"></i></span>
+    <span><b>Send to other bank</b><small>To an account at another bank</small></span>
+    <i class="fa-solid fa-chevron-right sm-go" aria-hidden="true"></i>
+  </a>
+  {% else %}
+  <div class="sm-opt bank off" aria-disabled="true">
+    <span class="sm-ic"><i class="fa-solid fa-building-columns"></i></span>
+    <span><b>Send to other bank</b><small>To an account at another bank</small></span>
+    <span class="sm-tag">Coming soon</span>
+  </div>
+  {% endif %}
+
+  <button class="qa-close" id="smClose" type="button">Cancel</button>
+</div>
+
+<script>
+(() => {
+  const sm = document.getElementById("sm"), back = document.getElementById("smBack");
+  if (!sm) return;
+  let opener = null;
+  const open = (e) => {
+    e.preventDefault();
+    opener = e.currentTarget;
+    sm.hidden = back.hidden = false;
+    requestAnimationFrame(() => { sm.classList.add("on"); back.classList.add("on"); });
+    const first = sm.querySelector("a.sm-opt");
+    if (first) first.focus();
+  };
+  const close = () => {
+    sm.classList.remove("on"); back.classList.remove("on");
+    setTimeout(() => { sm.hidden = back.hidden = true; if (opener) opener.focus(); }, 320);
+  };
+  document.querySelectorAll("[data-send-choice]").forEach((a) => a.addEventListener("click", open));
+  back.addEventListener("click", close);
+  document.getElementById("smClose").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sm.hidden) close(); });
 })();
 </script>
 

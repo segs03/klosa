@@ -42,7 +42,7 @@
 <section class="bl">
   <header class="bl-head" data-r style="--d:0">
     <a class="bl-back" href="{% url 'accounts:home' %}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div><h1>Send money</h1><p>To a Klosa account</p></div>
+    <div><h1>{% if kind == "klosa" %}Send to Klosa{% else %}Send money{% endif %}</h1><p>{% if kind == "klosa" %}To another Klosa customer{% else %}To a Klosa account{% endif %}</p></div>
   </header>
   <div class="bl-top" data-r style="--d:1"><small>Available balance</small><strong>₦{{ account.balance|floatformat:2 }}</strong></div>
   {% for e in form.non_field_errors %}<p class="bl-err" role="alert" style="margin-top:12px">{{ e }}</p>{% endfor %}
@@ -50,6 +50,7 @@
   <form method="post" id="sdForm" novalidate style="margin-top:16px">
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ token }}">
+    {% if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}
     <input type="hidden" name="pin" id="id_pin" value="">
 
     <div class="sd-tabs" role="tablist" data-r style="--d:2">

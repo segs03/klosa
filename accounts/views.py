@@ -252,7 +252,8 @@ def home_view(request):
     has_credit_card = BankCard.objects.filter(account=account, card_type="credit").exclude(
         status__in=["cancelled", "expired"]).exists()
     context.update({"credit_info": credit_summary(account), "has_credit_card": has_credit_card,
-                    "sim": getattr(settings, "CARDS_ALLOW_SIMULATOR", False)})
+                    "sim": getattr(settings, "CARDS_ALLOW_SIMULATOR", False),
+                    "external_transfers": getattr(settings, "ALLOW_EXTERNAL_TRANSFERS", False)})
     context["identity_gate"] = identity_problem(request.user, account)
     context["welcome_hint"] = welcome_hint(
         request.user, account,

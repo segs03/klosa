@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -24,6 +25,13 @@ MAX_PENDING_REQUESTS = 10
 REQUEST_DAYS = 7
 
 
+def _klosa_only(form, kind):
+    """On the "Send to Klosa" screen the saved-recipient list holds Klosa customers only."""
+    if kind == "klosa":
+        field = form.fields["beneficiary"]
+        field.queryset = field.queryset.filter(bank_code=settings.KLOSA_BANK_CODE)
+
+
 @login_required
 def send_money_view(request):
     account = get_object_or_404(Account, user=request.user)
@@ -33,6 +41,16 @@ def send_money_view(request):
 
     used = sent_today(account)
     lim = limits_for(account)
+
+    # "klosa": only Klosa customers. "bank": another bank (not built yet). Empty keeps the old behaviour,
+    # which is also what a tap on a saved recipient uses (?to=<recipient id>).
+    kind = request.POST.get("type") or request.GET.get("type") or ""
+    kind = kind if kind in ("klosa", "bank") else ""
+    send_url = reverse("transfers:send") + (f"?type={kind}" if kind else "")
+
+    if kind == "bank":
+        messages.info(request, "Sending to other banks is not available yet.")
+        return redirect("transfers:send")
 
     initial = {}
     to = request.GET.get("to", "")
@@ -46,9 +64,10 @@ def send_money_view(request):
         if request.POST.get("token") != request.session.get("send_token"):
             messages.error(request, "That transfer was already submitted or the page expired.")
             request.session["send_token"] = uuid.uuid4().hex
-            return redirect("transfers:send")
+            return redirect(send_url)
 
         form = TransferForm(request.POST, account=account, used_today=used, initial=initial)
+        _klosa_only(form, kind)
 
         if form.is_valid():
             beneficiary = form.cleaned_data.get("beneficiary")
@@ -96,12 +115,13 @@ def send_money_view(request):
             used = sent_today(account)                      # refresh after a failed try
     else:
         form = TransferForm(account=account, used_today=used, initial=initial)
+        _klosa_only(form, kind)
 
     token = request.session.setdefault("send_token", uuid.uuid4().hex)
     request.session.setdefault("send_ref", "KL" + uuid.uuid4().hex[:10].upper())
 
     return render(request, "transfers/send_money.html", {
-        "form": form, "account": account, "token": token,
+        "form": form, "account": account, "token": token, "kind": kind,
         "daily_left": max(lim["daily"] - used, Decimal("0.00")),
     })
 
